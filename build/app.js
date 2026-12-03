@@ -12,13 +12,30 @@
     sans: FONT,
     title: '"Black Han Sans","Gmarket Sans","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif',
     round: '"Cafe24 Ssurround","BMJUA","Nanum Pen Script","Noto Sans KR","Apple SD Gothic Neo",sans-serif',
-    serif: '"Nanum Myeongjo","Noto Serif KR","Batang","AppleMyungjo",serif'
+    serif: '"Nanum Myeongjo","Noto Serif KR","Batang","AppleMyungjo",serif',
+    // 앱에 동봉한 웹폰트(fonts/) — 프리셋 A·B·C·D·T1·T2가 실제로 이 패밀리를 그린다
+    gmarket: '"Gmarket Sans","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif',
+    score: '"S-Core Dream","Gmarket Sans","Noto Sans KR","Malgun Gothic",sans-serif',
+    pretendard: '"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif',
+    nanumneo: '"NanumSquare Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif'
   };
+  // 웹폰트 명세 — 키 = FONTS 키. 파일은 ./fonts/ 에서 @font-face 로 불러온다.
+  const WEBFONT = {
+    gmarket: { family: 'Gmarket Sans', weights: [700], file: 'fonts/GmarketSansBold.woff2' },
+    score: { family: 'S-Core Dream', weights: [700, 800], file: 'fonts/SCDream7-ExtraBold.woff' },
+    pretendard: { family: 'Pretendard', weights: [700], file: 'fonts/Pretendard-Bold.woff2' },
+    nanumneo: { family: 'NanumSquare Neo', weights: [700], file: 'fonts/NanumSquareNeoBold.woff2' }
+  };
+  // 화면 글꼴 키 → 실제로 받아야 할 웹폰트 키 (없으면 시스템 폰트만 쓴다)
+  const WEBFONT_OF = { title: 'gmarket', gmarket: 'gmarket', score: 'score', pretendard: 'pretendard', nanumneo: 'nanumneo' };
   const DEMO_DURATION = 15;
   // 한국어 자막 모션 라이브러리 (build.py가 index.html에 인라인한다)
   const KM = (typeof window !== 'undefined' && window.KoreanMotion) || null;
   // MP4 작업 파일에 적을 폰트 이름 (ASS는 CSS 글꼴 스택을 모르므로 대표 패밀리만)
-  const JOB_FONT = { sans: 'Noto Sans CJK KR', title: 'Black Han Sans', round: 'Cafe24 Ssurround', serif: 'Nanum Myeongjo' };
+  const JOB_FONT = {
+    sans: 'Noto Sans CJK KR', title: 'Gmarket Sans', round: 'Cafe24 Ssurround', serif: 'Nanum Myeongjo',
+    gmarket: 'Gmarket Sans', score: 'S-Core Dream', pretendard: 'Pretendard', nanumneo: 'NanumSquare Neo'
+  };
 
   /* ---------------- state ---------------- */
   const S = {
@@ -73,7 +90,7 @@
     // 네쇼프로젝트 — 네이버 클립·쇼핑 커넥트 4구간 조판 + 코랩 TTS 컷 싱크
     naesho: {
       on: false, preset: 'A', stage: 'full', guide: false,
-      font: 'title', bg: 'bar', bgAlpha: 0.75,
+      font: 'gmarket', bg: 'bar', bgAlpha: 0.75,
       hookOn: true, hook1: '겨울 앞유리 성에', hook2: '삼십 초면 끝',
       subOn: true, sub: '이거 하나면 아침 준비가 빨라져요', subPerClip: {},
       emphasis: '삼십 초', subColor: '#ffffff', hlColor: '#FFF000',
@@ -263,6 +280,62 @@
   }
   function fontFamily() {
     return FONTS[S.font] || FONTS.sans;
+  }
+  /* ---------------- 웹폰트 로딩 ----------------
+     프리셋 폰트는 ./fonts/ 파일을 document.fonts.load 로 미리 받는다.
+     파일이 준비되기 전에는 캔버스를 다시 그리지 않아(마지막 프레임 유지),
+     시스템 글꼴로 한 번 그려졌다가 폰트로 바뀌는 깜박임이 생기지 않는다. */
+  const wfState = Object.create(null);   // key -> 'loading' | 'ready' | 'fail'
+  const wfWait = Object.create(null);
+  function wfKeysFor(fontKey) {
+    const k = WEBFONT_OF[fontKey];
+    return k ? [k] : [];
+  }
+  function wfNeeded() {
+    const keys = wfKeysFor(S.font);
+    if (S.naesho && S.naesho.on) {
+      wfKeysFor(S.naesho.font).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); });
+    }
+    return keys;
+  }
+  function wfReady(keys) {
+    return keys.every(function (k) { return wfState[k] === 'ready' || wfState[k] === 'fail'; });
+  }
+  function wfLoad(keys) {
+    if (!document.fonts || typeof document.fonts.load !== 'function') return Promise.resolve([]);
+    const jobs = keys.map(function (k) {
+      const def = WEBFONT[k];
+      if (!def || wfState[k] === 'ready' || wfState[k] === 'fail') return Promise.resolve();
+      if (wfWait[k]) return wfWait[k];
+      wfState[k] = 'loading';
+      wfWait[k] = Promise.all(def.weights.map(function (w) {
+        return document.fonts.load(w + ' 64px "' + def.family + '"', '가나다라마바사 아자차카타파하 0123456789 ABC')
+          .catch(function () { return null; });
+      })).then(function () {
+        return document.fonts.ready;
+      }).then(function () {
+        // 패밀리가 실제로 잡혔는지 확인(파일 404면 check 가 false 로 남는다)
+        const ok = document.fonts.check('700 64px "' + def.family + '"', '가나다');
+        wfState[k] = ok ? 'ready' : 'fail';
+        wfWait[k] = null;
+        dirty = true;
+        return ok;
+      });
+      return wfWait[k];
+    });
+    return Promise.all(jobs);
+  }
+  function wfInfo() {
+    const out = {};
+    Object.keys(WEBFONT).forEach(function (k) {
+      const def = WEBFONT[k];
+      out[k] = {
+        family: def.family, file: def.file, weights: def.weights,
+        state: wfState[k] || 'idle',
+        loaded: !!(document.fonts && document.fonts.check('700 64px "' + def.family + '"', '가나다'))
+      };
+    });
+    return out;
   }
   // 자간(px): 1080 기준 값을 캔버스 폭에 맞춰 줄인다
   function lsPx(W) {
@@ -2069,13 +2142,20 @@
     }
 
     if (dirty || playing || exp) {
-      const t = outTime();
-      drawScene(pctx, preview.width, preview.height, t, { guide: S.safe });
-      if (exp) {
-        drawScene(exp.ctx, exp.cvs.width, exp.cvs.height, t, { guide: false });
-        updateExportProgress();
+      const need = wfNeeded();
+      if (!exp && !wfReady(need)) {
+        // 폰트가 아직 오지 않았으면 시스템 글꼴로 그려 두지 않는다(마지막 프레임 유지).
+        // 도착하면 dirty=true 가 되어 정확한 글꼴로 다시 그린다.
+        wfLoad(need);
+      } else {
+        const t = outTime();
+        drawScene(pctx, preview.width, preview.height, t, { guide: S.safe });
+        if (exp) {
+          drawScene(exp.ctx, exp.cvs.width, exp.cvs.height, t, { guide: false });
+          updateExportProgress();
+        }
+        dirty = false;
       }
-      dirty = false;
     }
     updateTransport();
     requestAnimationFrame(tick);
@@ -3133,6 +3213,8 @@
     if (keptDuration() < 0.4 || totalOut() < 0.4) {
       toast('내보낼 길이가 0.4초도 안 돼요. 구간이나 무음 기준을 확인해 주세요'); return;
     }
+    // 내보내기 전에 프리셋 폰트를 확실히 받아 둔다(첫 프레임부터 대체 글꼴이 굳지 않게)
+    await wfLoad(wfNeeded());
 
     const portrait = S.aspect === '9:16';
     const hd = S.quality === '1080';
@@ -4299,31 +4381,32 @@
      ============================================================ */
   const NS_PRESETS = {
     A: {
-      name: 'A 만능 기본형', font: 'title', bg: 'bar', bgAlpha: 0.75, hl: '#FFF000', motion: 'punch', cta: 'clip',
+      name: 'A 만능 기본형', font: 'gmarket', bg: 'bar', bgAlpha: 0.75, hl: '#FFF000', motion: 'punch', cta: 'clip',
       note: 'A · G마켓 산스 Bold · 흰 글씨 + 75% 검정 바 · 형광 노랑 강조. 채널 첫 세팅, 리빙+뷰티 겸용.'
     },
     B: {
-      name: 'B 강력 문제해결형', font: 'title', bg: 'bar', bgAlpha: 0.78, hl: '#FFF000', motion: 'punch', cta: 'clip',
+      name: 'B 강력 문제해결형', font: 'score', bg: 'bar', bgAlpha: 0.78, hl: '#FFF000', motion: 'punch', cta: 'clip',
       note: 'B · 에스코어 드림 7~8 · 검정 바 + 결과 형광 노랑 / 경고 빨강. 주방·욕실·청소 비포/애프터.'
     },
     C: {
-      name: 'C 뷰티·감성형', font: 'sans', bg: 'outline', bgAlpha: 0, hl: '#FFF380', motion: 'rise', cta: 'dm',
+      name: 'C 뷰티·감성형', font: 'pretendard', bg: 'outline', bgAlpha: 0, hl: '#FFF380', motion: 'rise', cta: 'dm',
       note: 'C · 프리텐다드 Bold · 배경 없이 외곽선+그림자 · 연노랑·핑크·민트. 괄사·스킨케어·헤어.'
     },
     D: {
-      name: 'D 큐레이션형', font: 'title', bg: 'bar', bgAlpha: 0.80, hl: '#FFF000', motion: 'pop', cta: 'clip',
+      name: 'D 큐레이션형', font: 'gmarket', bg: 'bar', bgAlpha: 0.80, hl: '#FFF000', motion: 'pop', cta: 'clip',
       note: 'D · G마켓 산스 Bold · 검정 바 · 숫자·혜택 단어 형광 노랑. 수납·신박템 저장 유도.'
     },
     T1: {
-      name: 'T1 여행 감성', font: 'sans', bg: 'soft', bgAlpha: 0.45, hl: '#FFF380', motion: 'none', cta: 'none',
+      name: 'T1 여행 감성', font: 'pretendard', bg: 'soft', bgAlpha: 0.45, hl: '#FFF380', motion: 'none', cta: 'none',
       note: 'T1 · 프리텐다드 Bold · 45% 얇은 검정 판(모서리 15%) · 흰색/연노랑 · 모션 없음. 호캉스·휴양지·카페.'
     },
     T2: {
-      name: 'T2 여행 가성비', font: 'title', bg: 'soft', bgAlpha: 0.45, hl: '#FF9500', motion: 'none', cta: 'none',
+      name: 'T2 여행 가성비', font: 'gmarket', bg: 'soft', bgAlpha: 0.45, hl: '#FF9500', motion: 'none', cta: 'none',
       note: 'T2 · G마켓 산스 Bold · T1과 같은 판 · 주황/형광 노랑 강조. 액티비티·특가·패스.'
     }
   };
   const NS_MOTIONS = [['none', '없음'], ['punch', '펀치'], ['pop', '팝'], ['rise', '라이즈'], ['colorfill', '컬러필']];
+  const NS_FONT_LABEL = { gmarket: 'G마켓 산스', score: '에스코어 드림', pretendard: '프리텐다드', nanumneo: '나눔스퀘어 네오' };
   const NS_HL = ['#FFF000', '#FF3B30', '#FFF380', '#00E5FF', '#FF9500', '#FFFFFF'];
   // 고정 성우 4종 — 배속은 2026-12-03 사용자 확정값(beauty 0.92 / living 1.02 / jian 1.02 / haeun 0.95)
   const NS_VOICES = {
@@ -4450,11 +4533,23 @@
     n.cta = p.cta;
     n.subColor = '#ffffff';
     if (id === 'T1' || id === 'T2') n.stage = 'full';
+    wfLoad(wfKeysFor(n.font));   // 프리셋 폰트 파일을 미리 받아 두고, 도착 후 그린다
     syncUI();
     nsRenderAll();
     dirty = true;
     if (!silent) toast('네쇼 프리셋 · ' + p.name);
     return true;
+  }
+
+  // 네쇼 폰트 직접 고르기 — 파일을 먼저 받고(캔버스는 그동안 마지막 프레임 유지) 도착하면 그린다
+  function nsPickFont(key) {
+    if (!WEBFONT[key]) return;
+    nsNow().font = key;
+    syncUI();
+    nsRenderAll();
+    wfLoad([key]);
+    dirty = true;
+    toast('네쇼 폰트 · ' + (NS_FONT_LABEL[key] || key));
   }
 
   // 네쇼 4구간: 상단 훅 15~22% · 중앙 시연 25~65% · 하단 자막 68~75% · 최하단 76~100%
@@ -4792,6 +4887,8 @@
     $$('#nsCta [data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === (n.cta || 'none')); });
     $$('#nsStage [data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === (n.stage || 'full')); });
     $$('#nsFontSeg [data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === (n.font || 'sans')); });
+    const fontTag = $('#nsFontTag');
+    if (fontTag) fontTag.textContent = NS_FONT_LABEL[n.font] || '기본 고딕';
     $$('#nsHl [data-v]').forEach(function (b) { b.classList.toggle('on', String(b.dataset.v).toLowerCase() === String(n.hlColor || '').toLowerCase()); });
     $$('#nsVoice [data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === nsVoice); });
     const badge = $('#nsStateTag');
@@ -4957,7 +5054,7 @@
       b.addEventListener('click', function () { nsNow().stage = b.dataset.v; nsRenderAll(); dirty = true; });
     });
     $$('#nsFontSeg [data-v]').forEach(function (b) {
-      b.addEventListener('click', function () { nsNow().font = b.dataset.v; nsRenderAll(); dirty = true; });
+      b.addEventListener('click', function () { nsPickFont(b.dataset.v); });
     });
     $$('#nsHl [data-v]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -5441,7 +5538,7 @@
 
     // 글꼴 · 자간 · 행간
     $$('#segFont button').forEach(function (b) {
-      b.addEventListener('click', function () { S.font = b.dataset.v; syncSegs(); dirty = true; });
+      b.addEventListener('click', function () { S.font = b.dataset.v; wfLoad(wfKeysFor(S.font)); syncSegs(); dirty = true; });
     });
     const lsEl = $('#ls'), lhEl = $('#lh');
     if (lsEl) lsEl.addEventListener('input', function () {
@@ -5618,6 +5715,8 @@
     updateAutoInfo();
     paintDemo(0);
     dirty = true;
+    // 첫 화면부터 프리셋 폰트로 그린다(도착 전에는 캔버스를 그리지 않고 기다린다)
+    wfLoad(wfNeeded());
     renderTimeline();
     setTimeout(function () {
       if (S.clips[0] && !S.clips[0].strip) makeStrip(S.clips[0]);
@@ -5631,6 +5730,10 @@
       totalOut: function () { return totalOut(); },
       cutStats: function () { return cutStats(); },
       fontFamily: function () { return fontFamily(); },
+      // 웹폰트 상태 — 프리셋 폰트가 실제로 로드됐는지 확인용
+      fonts: function () { return wfInfo(); },
+      fontNeeded: function () { return wfNeeded(); },
+      awaitFonts: function (keys) { return wfLoad(keys && keys.length ? keys : Object.keys(WEBFONT)); },
       clips: function () {
         const T = timeline();
         return {
@@ -5746,6 +5849,7 @@
         }));
       },
       nsSetPreset: function (id) { nsApplyPreset(id, true); return S.naesho.preset; },
+      nsPickFont: function (k) { nsPickFont(k); return S.naesho.font; },
       nsSet: function (k, v) { setPath('naesho.' + k, v); syncUI(); nsRenderAll(); dirty = true; return getPath('naesho.' + k); },
       nsGenBatch: function (voice, name, script) {
         if (voice) nsVoice = voice;

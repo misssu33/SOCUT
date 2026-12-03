@@ -1,3 +1,11 @@
+/* ---------- 네쇼프로젝트 프리셋 웹폰트 (같은 출처 ./fonts/ 에서 서빙) ----------
+   G마켓 산스·에스코어 드림·프리텐다드·나눔스퀘어 네오를 앱에 함께 넣어,
+   폰에 폰트가 설치돼 있지 않아도 캔버스에 프리셋 그대로의 글꼴이 그려진다. */
+@font-face{font-family:"Gmarket Sans";src:url("./fonts/GmarketSansBold.woff2") format("woff2");font-weight:700 900;font-style:normal;font-display:block}
+@font-face{font-family:"S-Core Dream";src:url("./fonts/SCDream7-ExtraBold.woff") format("woff");font-weight:700;font-style:normal;font-display:block}
+@font-face{font-family:"S-Core Dream";src:url("./fonts/SCDream8-Heavy.woff") format("woff");font-weight:800 900;font-style:normal;font-display:block}
+@font-face{font-family:"Pretendard";src:url("./fonts/Pretendard-Bold.woff2") format("woff2");font-weight:700 900;font-style:normal;font-display:block}
+@font-face{font-family:"NanumSquare Neo";src:url("./fonts/NanumSquareNeoBold.woff2") format("woff2");font-weight:700 900;font-style:normal;font-display:block}
 :root{
   --bg:#0a0c11; --bg2:#0f131b; --card:#151a24; --card2:#1a2130; --line:#242d3d;
   --text:#eef2f9; --muted:#94a1b8; --accent:#ff3d6e; --accent2:#7c5cff;
