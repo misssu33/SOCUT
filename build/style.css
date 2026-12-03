@@ -512,3 +512,127 @@ body.preview-full .rec-badge{top:calc(12px + env(safe-area-inset-top));left:14px
 .tpl-axes-box > summary::-webkit-details-marker{display:none}
 .tpl-axes-box > summary::before{content:'⚙  '}
 .tpl-axes-box[open]{padding-bottom:8px}
+
+/* ==================================================================
+   네쇼프로젝트 (네이버 클립·쇼핑 커넥트) — 4구간 조판 · TTS 싱크
+   ================================================================== */
+.ns-hero{background:linear-gradient(180deg,#1b2334,#121722);border-color:rgba(255,61,110,.26)}
+.ns-hero-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ns-hero-head .card-title{margin-bottom:5px}
+.ns-hero-hint{margin:0}
+.ns-tag{font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:20px;background:rgba(255,255,255,.07);color:#9fb0c9;letter-spacing:-.2px}
+.ns-tag.on{background:rgba(47,208,138,.18);color:#7fe0b0}
+.ns-presets{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:12px}
+.ns-preset{
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;
+  padding:10px;min-height:56px;border-radius:12px;border:1px solid var(--line);
+  background:#0d1119;color:#a9b6cc;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent;
+}
+.ns-preset b{font-size:13.5px;color:#e9f0fb;letter-spacing:-.3px;line-height:1.2}
+.ns-preset span{font-size:10.5px;font-weight:700;line-height:1.25}
+.ns-preset.on{
+  border-color:rgba(255,61,110,.65);background:linear-gradient(180deg,rgba(255,61,110,.20),rgba(255,61,110,.06));
+  color:#ffd7e2;box-shadow:0 4px 14px rgba(255,45,94,.18);
+}
+.ns-preset.on b{color:#fff}
+.ns-hl-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ns-swatch{width:42px;height:38px;border-radius:10px;border:2px solid transparent;cursor:pointer;padding:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.ns-swatch.on{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.22)}
+.ns-hl-row input[type=color]{
+  -webkit-appearance:none;appearance:none;width:42px;height:38px;border:1px solid var(--line);
+  border-radius:10px;background:#0d1119;padding:3px;cursor:pointer
+}
+.ns-clip{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;background:#0d1119}
+.ns-clip.on{border-color:rgba(255,61,110,.5);background:rgba(255,61,110,.06)}
+.ns-clip-head{display:flex;align-items:center;gap:9px}
+.ns-clip-no{
+  width:30px;height:30px;flex:0 0 auto;border-radius:9px;border:0;background:#26314a;color:#fff;
+  font-weight:900;font-size:13px;cursor:pointer
+}
+.ns-clip-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.ns-clip-meta b{font-size:12.5px;color:#e6eefb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ns-clip-meta span{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ns-clip-sub{
+  width:100%;margin-top:8px;background:#0a0e15;border:1px solid var(--line);border-radius:9px;
+  color:var(--text);padding:10px 11px;font-size:13.5px;outline:none
+}
+.ns-clip-sub:focus{border-color:#4a5a80}
+.ns-clip .btn-row{margin-top:8px;gap:6px}
+.ns-clip .btn-row .btn{flex:1 1 40%;font-size:12px;padding:9px 8px}
+.ns-file-state{font-size:11px;line-height:1.5;color:#7fe0b0;margin-top:7px;word-break:break-all}
+.ns-file-state.warn{color:#ffcf8a}
+pre.ns-code{
+  white-space:pre-wrap;word-break:break-all;background:#080b11;border:1px solid var(--line);
+  border-radius:10px;padding:12px;font-size:12px;line-height:1.55;color:#cfe6ff;margin:8px 0 0;
+  max-height:250px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace
+}
+.ns-warn{margin-top:9px;font-size:12px;line-height:1.65;color:#ffcf8a}
+.ns-warn b{color:#ffb020}
+.ns-warn.ok{color:#7fe0b0}
+textarea.ns-script{
+  width:100%;min-height:118px;background:#0d1119;border:1px solid var(--line);border-radius:10px;
+  color:var(--text);padding:11px 12px;font-size:14px;line-height:1.6;resize:vertical;outline:none
+}
+textarea.ns-script:focus{border-color:#4a5a80}
+.ns-steps{counter-reset:ns;margin:0;padding:0;list-style:none}
+.ns-steps li{
+  position:relative;padding:10px 0 10px 38px;font-size:12.5px;line-height:1.6;color:#c4cfe2;
+  border-top:1px solid rgba(255,255,255,.06)
+}
+.ns-steps li:first-child{border-top:0;padding-top:4px}
+.ns-steps li::before{
+  counter-increment:ns;content:counter(ns);position:absolute;left:0;top:10px;width:24px;height:24px;
+  border-radius:8px;background:linear-gradient(180deg,#33405e,#28324a);color:#fff;font-weight:900;
+  font-size:12px;display:grid;place-items:center
+}
+.ns-steps li:first-child::before{top:4px}
+.ns-steps b{color:#fff}
+#nsBody.ns-off{opacity:.62}
+#nsBody.ns-off .card{pointer-events:auto}
+
+/* ---------- 스마트폰 (360~430px) 터치 우선 ---------- */
+@media (max-width:520px){
+  .topbar{padding:7px 12px 3px}
+  .brand h1{font-size:14px}
+  .stage{padding:0 8px}
+  .layout{padding:8px 10px 20px}
+  .card{padding:13px;border-radius:14px}
+  .card-title{font-size:13.5px}
+  .hint{font-size:12.5px}
+  .btn{min-height:46px;font-size:14.5px}
+  .btn.sm{min-height:42px;font-size:13px}
+  .seg button{min-height:42px;font-size:13px}
+  .seg.tiny button{min-height:40px;font-size:12.5px}
+  .field > label{font-size:12.5px}
+  .field input[type=text]{padding:12px;font-size:15px}
+  .row-head label{font-size:13px}
+  #preview{max-height:min(36vh,310px)}
+  .ns-presets{grid-template-columns:repeat(2,1fr)}
+  .ns-preset{min-height:60px;padding:11px 12px}
+  .ns-preset b{font-size:14px}
+  .ns-swatch{width:46px;height:42px}
+  .ns-hl-row input[type=color]{width:46px;height:42px}
+  .ns-clip .btn-row .btn{flex:1 1 100%}
+  .ns-clip-sub{font-size:15px;padding:12px 11px}
+  #nsClipList .mini-btn{width:36px;height:36px;border-radius:10px}
+  .tab{font-size:9.5px;padding:6px 0 4px;gap:2px}
+  .tab svg{width:20px;height:20px}
+  .ns-steps li{font-size:13px}
+}
+@media (max-width:370px){
+  .tab{font-size:8.8px}
+  .tab svg{width:18px;height:18px}
+  .ns-presets{grid-template-columns:repeat(2,1fr);gap:6px}
+}
+/* 아주 낮은 화면에서 네쇼 패널을 길게 볼 수 있도록 */
+@media (max-height:700px){
+  #preview{max-height:min(30vh,260px)}
+}
+
+/* 네쇼: 성우 선택은 줄바꿈되어도 버튼 글자가 잘리지 않게 */
+#nsVoice{flex-wrap:wrap}
+#nsVoice button{flex:0 0 auto;padding:9px 11px;font-size:12px}
+#nsCta button,#nsStage button,#nsMotion button,#nsFontSeg button{flex:0 0 auto;padding:9px 12px}
+@media (max-width:520px){
+  #nsVoice button,#nsCta button,#nsMotion button{font-size:12.5px;padding:10px 12px}
+}

@@ -69,6 +69,17 @@
       comment: { on: true, user: 'daily_kpop', hearts: '1.2만', text: '소름 돋았어요 이건 진짜', hl: '소름' },
       corner: { on: true, left: '연예뉴스 | 2026.11.24', right: '@my_shorts' },
       sub: { on: true, style: 'chip-wipe', theme: 'reels-dark', text: '여기서 반전 있습니다', color: '#ffffff' }
+    },
+    // 네쇼프로젝트 — 네이버 클립·쇼핑 커넥트 4구간 조판 + 코랩 TTS 컷 싱크
+    naesho: {
+      on: false, preset: 'A', stage: 'full', guide: false,
+      font: 'title', bg: 'bar', bgAlpha: 0.75,
+      hookOn: true, hook1: '겨울 앞유리 성에', hook2: '삼십 초면 끝',
+      subOn: true, sub: '이거 하나면 아침 준비가 빨라져요', subPerClip: {},
+      emphasis: '삼십 초', subColor: '#ffffff', hlColor: '#FFF000',
+      size: 100, motion: 'punch',
+      cta: 'clip', ctaText: '', ctaLast2: false,
+      ttsVol: 100
     }
   };
 
@@ -390,6 +401,7 @@
       updateTrimUI();
       renderClipUI();
       renderTimeline();
+      nsRenderClips();
     }
     dirty = true;
   }
@@ -1332,6 +1344,7 @@
   }
 
   function stageRect(W, H) {
+    if (S.naesho && S.naesho.on) return nsStageRect(W, H);
     return stageRectFor(tplNow(), W, H);
   }
 
@@ -1951,6 +1964,7 @@
     ctx.fillRect(0, 0, W, H);
     if (src) {
       const R = stageRect(W, H);
+      if (S.naesho && S.naesho.on && R.x > 0) drawBlurBg(ctx, W, H, src);
       const full = R.x === 0 && R.y === 0 && R.w === W && R.h === H && !R.radius;
       // 배경 블러 채우기는 '화면 채우기' 배치에서만 뜻이 있다(가로 원본을 contain 으로)
       const blurFill = !light && S.blurBg && tp.canvas !== 'white' && full;
@@ -1983,7 +1997,8 @@
       drawPlaceholder(ctx, W, H);
     }
     ctx.filter = 'none';
-    drawOverlays(ctx, W, H, t);
+    if (S.naesho && S.naesho.on) nsDraw(ctx, W, H, t);
+    else drawOverlays(ctx, W, H, t);
     const fa = fadeAlpha(t);
     if (fa > 0.002) {
       ctx.fillStyle = 'rgba(0,0,0,' + fa.toFixed(3) + ')';
@@ -2142,9 +2157,11 @@
     scheduleFades(t0, off);
     startBgm(t0);
     scheduleSfx(t0, off, g.sfxNodes);
+    nsScheduleTts(g, t0, off);
   }
 
   function stopPreviewAudio() {
+    nsStopTts();
     stopBgm();
     stopSfx();
     if (audioGraph) {
@@ -2162,6 +2179,7 @@
     const at = srcAtOut(clamp(tOut, 0, T.total));
     if (at.i !== playIdx) gotoClip(at.i, at.p);
     else seekClipSrc(playIdx, at.p);
+    if (playing && audioGraph) nsScheduleTts(audioGraph, audioGraph.ctx.currentTime + 0.04, clamp(tOut, 0, T.total));
     dirty = true;
   }
 
@@ -2405,6 +2423,7 @@
         const bgmGain = actx.createGain();
         const duckGain = actx.createGain();
         const sfxGain = actx.createGain();
+        const ttsGain = actx.createGain();         // 네쇼 코랩 TTS 음성 버스
         const master = actx.createGain();
         const mon = actx.createGain();
         const analyser = actx.createAnalyser();
@@ -2422,12 +2441,13 @@
         bgmGain.connect(duckGain);
         duckGain.connect(master);
         sfxGain.connect(master);
+        ttsGain.connect(master);
         master.connect(mon);
         mon.connect(actx.destination);
         master.connect(dest);
         audioGraph = {
           ctx: actx, src: srcBus, mediaSrc: {}, origGain: origGain, bgmGain: bgmGain, duckGain: duckGain,
-          sfxGain: sfxGain, master: master, mon: mon, dest: dest, analyser: analyser,
+          sfxGain: sfxGain, ttsGain: ttsGain, master: master, mon: mon, dest: dest, analyser: analyser,
           agcAnalyser: agcAnalyser, agcGain: agcGain, agcEnv: 0, agcBuf: null,
           pitch: null, pitchSP: null, pitchRatio: 1, agc: null, fxTail: null,
           workletReady: false, workletTried: false,
@@ -2477,6 +2497,7 @@
     g.origGain.gain.value = clamp(S.audio.vol / 100, 0, 1.5);
     g.bgmGain.gain.value = S.bgm.on ? clamp(S.bgm.vol / 100, 0, 1) * 0.9 : 0;
     g.sfxGain.gain.value = clamp(S.sfx.vol / 100, 0, 1) * 0.9;
+    if (g.ttsGain) g.ttsGain.gain.value = clamp((S.naesho && S.naesho.ttsVol != null ? S.naesho.ttsVol : 100) / 100, 0, 1.3);
     if (!S.duck.on) {
       try { g.duckGain.gain.cancelScheduledValues(g.ctx.currentTime); } catch (e) { /* noop */ }
       g.duckGain.gain.value = 1;
@@ -2990,6 +3011,7 @@
     updateSpeedHint();
     updateAutoInfo();
     updateSrcInfo(sourceSummary());
+    nsRenderClips();
     dirty = true;
   }
 
@@ -3073,13 +3095,25 @@
   }
   function pickMime(hasAudio) {
     if (!window.MediaRecorder) return '';
+    // 폰 업로드에 좋은 MP4(H.264/AAC)를 먼저 시도한다. H.264 녹화를 못 하는
+    // 브라우저에서 'video/mp4' 만 고르면 VP9/Opus 가 MP4 통에 들어가
+    // 인스타·클립이 못 읽는 파일이 되므로, 코덱을 콕 집어 확인하고 안 되면 WebM.
     const list = hasAudio
-      ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
-      : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+      ? ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1.4D401E,mp4a.40.2',
+         'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a',
+         'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+      : ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1.4D401E', 'video/mp4;codecs=avc1',
+         'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
     for (let i = 0; i < list.length; i++) {
       try { if (MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) { /* noop */ }
     }
     return '';
+  }
+  function mimeExt(m) {
+    m = String(m || '');
+    if (m.indexOf('mp4') >= 0) return 'mp4';
+    if (m.indexOf('webm') >= 0) return 'webm';
+    return 'webm';
   }
   function stamp() {
     const d = new Date();
@@ -3118,7 +3152,8 @@
     let graph = null;
     let hasAudio = false;
     let note = '';
-    const wantsAudio = S.clips.some(function (c) { return c.kind === 'video'; }) || S.bgm.on || (S.sfx.id && S.sfx.id !== 'none');
+    const wantsAudio = S.clips.some(function (c) { return c.kind === 'video'; }) || S.bgm.on || (S.sfx.id && S.sfx.id !== 'none')
+      || Object.keys(naeshoTTS).some(function (k) { return !!naeshoTTS[k].buffer; });
     if (wantsAudio) {
       try {
         graph = ensureAudioGraph();
@@ -3217,6 +3252,7 @@
       scheduleFades(t0, 0);
       startBgm(t0);
       scheduleSfx(t0, 0, graph.sfxNodes);
+      nsScheduleTts(graph, t0, 0);
     }
 
     playing = true;
@@ -3285,6 +3321,7 @@
     playing = false;
     pauseAll();
     if (E.graph) { try { E.graph.mon.gain.value = 1; } catch (e) { /* noop */ } }
+    nsStopTts();
     stopBgm();
     stopSfx();
     try {
@@ -3325,12 +3362,13 @@
     }
     if (resultURL) URL.revokeObjectURL(resultURL);
     resultURL = URL.createObjectURL(blob);
-    const name = 'shorts-' + E.cvs.width + 'x' + E.cvs.height + '-' + stamp() + '.webm';
+    const ext = mimeExt(E.mime);
+    const name = 'shorts-' + E.cvs.width + 'x' + E.cvs.height + '-' + stamp() + '.' + ext;
     dlLink.href = resultURL;
     dlLink.download = name;
     resultVideo.src = resultURL;
     resultMeta.textContent = (blob.size / 1048576).toFixed(1) + 'MB · ' + fmtTime(E.duration) +
-      ' · ' + E.cvs.width + '×' + E.cvs.height + (E.hasAudio ? '' : ' · 무음');
+      ' · ' + E.cvs.width + '×' + E.cvs.height + ' · ' + ext.toUpperCase() + (E.hasAudio ? '' : ' · 무음');
     resultCard.hidden = false;
 
     const a = document.createElement('a');
@@ -3340,7 +3378,7 @@
     a.click();
     a.remove();
 
-    toast('영상이 저장됐어요 (.webm)');
+    toast('영상이 저장됐어요 (.' + ext + ')');
     if (E.note) showCap(E.note + ' 파일은 아래에서 다시 저장할 수 있어요.');
   }
 
@@ -4254,6 +4292,793 @@
   }
 
   /* ---------------- bindings ---------------- */
+  /* ============================================================
+     네쇼프로젝트 (Naesho) — 4구간 레이아웃 · 코랩 TTS 컷 싱크 ·
+     batch_tasks 생성기. 스마트폰 세로 화면에서도 한 손으로 쓰도록
+     모든 조작은 큰 버튼/세그먼트로만 둔다.
+     ============================================================ */
+  const NS_PRESETS = {
+    A: {
+      name: 'A 만능 기본형', font: 'title', bg: 'bar', bgAlpha: 0.75, hl: '#FFF000', motion: 'punch', cta: 'clip',
+      note: 'A · G마켓 산스 Bold · 흰 글씨 + 75% 검정 바 · 형광 노랑 강조. 채널 첫 세팅, 리빙+뷰티 겸용.'
+    },
+    B: {
+      name: 'B 강력 문제해결형', font: 'title', bg: 'bar', bgAlpha: 0.78, hl: '#FFF000', motion: 'punch', cta: 'clip',
+      note: 'B · 에스코어 드림 7~8 · 검정 바 + 결과 형광 노랑 / 경고 빨강. 주방·욕실·청소 비포/애프터.'
+    },
+    C: {
+      name: 'C 뷰티·감성형', font: 'sans', bg: 'outline', bgAlpha: 0, hl: '#FFF380', motion: 'rise', cta: 'dm',
+      note: 'C · 프리텐다드 Bold · 배경 없이 외곽선+그림자 · 연노랑·핑크·민트. 괄사·스킨케어·헤어.'
+    },
+    D: {
+      name: 'D 큐레이션형', font: 'title', bg: 'bar', bgAlpha: 0.80, hl: '#FFF000', motion: 'pop', cta: 'clip',
+      note: 'D · G마켓 산스 Bold · 검정 바 · 숫자·혜택 단어 형광 노랑. 수납·신박템 저장 유도.'
+    },
+    T1: {
+      name: 'T1 여행 감성', font: 'sans', bg: 'soft', bgAlpha: 0.45, hl: '#FFF380', motion: 'none', cta: 'none',
+      note: 'T1 · 프리텐다드 Bold · 45% 얇은 검정 판(모서리 15%) · 흰색/연노랑 · 모션 없음. 호캉스·휴양지·카페.'
+    },
+    T2: {
+      name: 'T2 여행 가성비', font: 'title', bg: 'soft', bgAlpha: 0.45, hl: '#FF9500', motion: 'none', cta: 'none',
+      note: 'T2 · G마켓 산스 Bold · T1과 같은 판 · 주황/형광 노랑 강조. 액티비티·특가·패스.'
+    }
+  };
+  const NS_MOTIONS = [['none', '없음'], ['punch', '펀치'], ['pop', '팝'], ['rise', '라이즈'], ['colorfill', '컬러필']];
+  const NS_HL = ['#FFF000', '#FF3B30', '#FFF380', '#00E5FF', '#FF9500', '#FFFFFF'];
+  // 고정 성우 4종 — 배속은 2026-12-03 사용자 확정값(beauty 0.92 / living 1.02 / jian 1.02 / haeun 0.95)
+  const NS_VOICES = {
+    beauty: { label: '뷰티', cat: '뷰티', speed: 0.92, desc: '쇼핑 · 뷰티·스킨케어·메이크업' },
+    living: { label: '리빙', cat: '리빙', speed: 1.02, desc: '쇼핑 · 리빙·주방·생활용품·가전' },
+    jian: { label: '여행감성', cat: '여행숙소', speed: 1.02, desc: '여행 · 감성 숙소·풀빌라·호캉스' },
+    haeun: { label: '여행특가', cat: '여행특가', speed: 0.95, desc: '여행 · 특가 항공·투어패스·여행용품' }
+  };
+  const NS_COLAB = 'https://colab.research.google.com/drive/1e3tLSL_EFsAtVDjvPJ7zcTg36_blS2PB';
+  const naeshoTTS = Object.create(null);   // clip.id -> { name, dur, buffer }
+  let nsTtsNodes = [];
+  let nsTtsScheduled = 0;
+  let nsBatchCode = '';
+  let nsVoice = 'living';
+
+  function nsNow() { return S.naesho; }
+  function nsPresetDef(id) { return NS_PRESETS[id] || NS_PRESETS.A; }
+  function nsFontStack() { const n = nsNow(); return FONTS[(n && n.font) || 'sans'] || FONTS.sans; }
+  function nsEmph() {
+    const n = nsNow();
+    return String((n && n.emphasis) || '').split(/[,·\/]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+  function nsSubForClip(c) {
+    const n = nsNow();
+    const per = c && n.subPerClip ? n.subPerClip[c.id] : '';
+    return (per && String(per).trim()) ? String(per) : String(n.sub || '');
+  }
+  function nsActiveSub(t) { return nsSubForClip(clipAt(clipIndexAtOut(t))); }
+
+  /* ---------- 텍스트 측정·그리기 (강조어 색 분리) ---------- */
+  function nsSetFont(ctx, fs, weight) {
+    ctx.font = (weight || 900) + ' ' + Math.max(6, fs).toFixed(2) + 'px ' + nsFontStack();
+  }
+  function nsMeasure(ctx, text, fs, weight) {
+    ctx.save();
+    nsSetFont(ctx, fs, weight);
+    const w = ctx.measureText(String(text)).width;
+    ctx.restore();
+    return w;
+  }
+  function nsFit(ctx, text, base, maxW, weight, min) {
+    let fs = base, guard = 0;
+    const floor = min || base * 0.42;
+    while (fs > floor && nsMeasure(ctx, text, fs, weight) > maxW && guard++ < 90) fs *= 0.965;
+    return Math.max(floor, fs);
+  }
+  // 강조어가 걸린 글자 위치를 표시한다(한 문장에 여러 번 나와도 모두)
+  function nsMarkMap(text, emps) {
+    const chars = Array.from(String(text));
+    const mark = new Array(chars.length).fill(false);
+    if (!emps || !emps.length) return mark;
+    emps.forEach(function (e) {
+      const key = Array.from(String(e));
+      if (!key.length) return;
+      for (let i = 0; i + key.length <= chars.length; i++) {
+        let hit = true;
+        for (let j = 0; j < key.length; j++) {
+          if (chars[i + j].toLowerCase() !== key[j].toLowerCase()) { hit = false; break; }
+        }
+        if (hit) for (let j = 0; j < key.length; j++) mark[i + j] = true;
+      }
+    });
+    return mark;
+  }
+  // 글자 단위로 그려 강조어만 색을 바꾼다. cx 기준 정렬, cy 는 세로 중심.
+  function nsPaintText(ctx, text, cx, cy, fs, o) {
+    o = o || {};
+    const weight = o.weight || 900;
+    const color = o.color || '#ffffff';
+    const hl = o.hl || null;
+    const mark = nsMarkMap(text, o.emph || []);
+    const chars = Array.from(String(text));
+    ctx.save();
+    nsSetFont(ctx, fs, weight);
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    const widths = chars.map(function (ch) { return ctx.measureText(ch).width; });
+    let total = 0;
+    widths.forEach(function (w) { total += w; });
+    let x = o.align === 'left' ? cx : cx - total / 2;
+    if (o.stroke) {
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = o.strokeColor || 'rgba(0,0,0,.9)';
+      ctx.lineWidth = o.strokeWidth || fs * 0.16;
+    }
+    if (o.shadow) {
+      ctx.shadowColor = 'rgba(0,0,0,.55)';
+      ctx.shadowBlur = fs * 0.22;
+      ctx.shadowOffsetY = fs * 0.06;
+    }
+    let i = 0;
+    while (i < chars.length) {
+      const m = mark[i];
+      let j = i, s = '';
+      while (j < chars.length && mark[j] === m) { s += chars[j]; j++; }
+      let w = 0;
+      for (let k = i; k < j; k++) w += widths[k];
+      if (o.stroke) {
+        ctx.strokeStyle = o.strokeColor || 'rgba(0,0,0,.9)';
+        ctx.strokeText(s, x, cy);
+      }
+      ctx.fillStyle = (m && hl) ? hl : color;
+      ctx.fillText(s, x, cy);
+      x += w;
+      i = j;
+    }
+    ctx.restore();
+    return total;
+  }
+
+  /* ---------- 프리셋 · 레이아웃 ---------- */
+  function nsApplyPreset(id, silent) {
+    const p = NS_PRESETS[id];
+    if (!p) return false;
+    const n = nsNow();
+    n.preset = id;
+    n.on = true;
+    n.font = p.font;
+    n.bg = p.bg;
+    n.bgAlpha = p.bgAlpha;
+    n.hl = p.hl;
+    n.hlColor = p.hl;
+    n.motion = p.motion;
+    n.cta = p.cta;
+    n.subColor = '#ffffff';
+    if (id === 'T1' || id === 'T2') n.stage = 'full';
+    syncUI();
+    nsRenderAll();
+    dirty = true;
+    if (!silent) toast('네쇼 프리셋 · ' + p.name);
+    return true;
+  }
+
+  // 네쇼 4구간: 상단 훅 15~22% · 중앙 시연 25~65% · 하단 자막 68~75% · 최하단 76~100%
+  function nsStageRect(W, H) {
+    const n = nsNow();
+    const st = (n && n.stage) || 'full';
+    if (st === 'band') return { x: W * 0.03, y: H * 0.25, w: W * 0.94, h: H * 0.40, fit: 'cover', radius: W * 0.028 };
+    if (st === 'frame') {
+      const w = W * 0.92, h = w * 0.62;
+      return { x: (W - w) / 2, y: H * 0.45 - h / 2, w: w, h: h, fit: 'cover', radius: W * 0.03 };
+    }
+    return { x: 0, y: 0, w: W, h: H, fit: 'cover', radius: 0 };
+  }
+
+  function nsBoxedLine(ctx, text, cx, cy, fs, o) {
+    o = o || {};
+    const n = nsNow();
+    const padX = fs * 0.40, boxH = fs * 1.52;
+    const w = nsMeasure(ctx, text, fs, o.weight || 900);
+    if (n.bg === 'bar' || n.bg === 'soft' || n.bg === 'box') {
+      const alpha = n.bgAlpha == null ? (n.bg === 'soft' ? 0.45 : 0.75) : n.bgAlpha;
+      const rad = n.bg === 'soft' ? boxH * 0.15 : boxH * 0.10;
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,' + Number(alpha).toFixed(2) + ')';
+      rr(ctx, cx - w / 2 - padX, cy - boxH / 2, w + padX * 2, boxH, rad);
+      ctx.fill();
+      ctx.restore();
+    }
+    return nsPaintText(ctx, text, cx, cy, fs, {
+      weight: o.weight || 900,
+      color: o.color || '#ffffff',
+      hl: o.hl || n.hlColor,
+      emph: o.emph || nsEmthSafe(),
+      stroke: n.bg === 'outline',
+      strokeColor: 'rgba(0,0,0,.88)',
+      strokeWidth: fs * 0.16,
+      shadow: n.bg === 'outline'
+    });
+  }
+  function nsEmthSafe() { try { return nsEmph(); } catch (e) { return []; } }
+
+  function nsDrawHook(ctx, W, H) {
+    const n = nsNow();
+    if (!n.hookOn) return;
+    const lines = [n.hook1, n.hook2].map(function (s) { return String(s || '').trim(); }).filter(Boolean);
+    if (!lines.length) return;
+    const maxW = W * 0.86;
+    const base = H * 0.0335 * (Number(n.size || 100) / 100);
+    const ys = lines.length >= 2 ? [0.156, 0.202] : [0.178];
+    for (let i = 0; i < Math.min(2, lines.length); i++) {
+      const fs = nsFit(ctx, lines[i], base, maxW, 900, base * 0.55);
+      nsBoxedLine(ctx, lines[i], W / 2, H * ys[i], fs, { weight: 900 });
+    }
+  }
+
+  function nsSubLocal(t) {
+    const i = clipIndexAtOut(t);
+    return Math.max(0, t - clipOutStart(i));
+  }
+
+  function nsDrawSub(ctx, W, H, t) {
+    const n = nsNow();
+    if (!n.subOn) return;
+    const text = nsActiveSub(t).trim();
+    if (!text) return;
+    const maxW = W * 0.80;
+    const base = H * 0.040 * (Number(n.size || 100) / 100);
+    const fs = nsFit(ctx, text, base, maxW, 900, base * 0.50);
+    const cx = W / 2, cy = H * 0.715;
+    // 모션은 재생·내보내기 중에만 움직인다. 멈춰 있을 때는 자리 잡힌 모습으로 보여 준다.
+    const local = (playing || exp) ? nsSubLocal(t) : 9;
+    const m = n.motion || 'none';
+    let scale = 1, dy = 0, alpha = 1, fill = 1;
+    if (m === 'punch' && local < 0.24) {
+      const u = Math.min(1, local / 0.24);
+      scale = 1 + 0.14 * (1 - (1 - Math.pow(1 - u, 3)));
+    } else if (m === 'pop' && local < 0.40) {
+      const u = Math.min(1, local / 0.40);
+      scale = 0.70 + 0.30 * (1 - Math.pow(1 - Math.min(1, u / 0.6), 3));
+      if (u > 0.6) scale = 1 + 0.06 * Math.sin(((u - 0.6) / 0.4) * Math.PI);
+    } else if (m === 'rise' && local < 0.34) {
+      const u = Math.min(1, local / 0.34);
+      const e = 1 - Math.pow(1 - u, 3);
+      dy = (1 - e) * H * 0.045;
+      alpha = 0.15 + 0.85 * e;
+    } else if (m === 'colorfill') {
+      fill = Math.min(1, local / 0.75);
+    }
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    if (scale !== 1) {
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+      ctx.translate(-cx, -cy);
+    }
+    ctx.translate(0, dy);
+    nsBoxedLine(ctx, text, cx, cy, fs, { weight: 900, color: n.subColor || '#ffffff', emph: nsEmph() });
+    if (m === 'colorfill' && fill > 0.001) {
+      // 왼쪽부터 강조색으로 덧칠한다(자막의 핵심어가 차오르는 느낌)
+      const w = nsMeasure(ctx, text, fs, 900);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(cx - w / 2 - fs, cy - fs, (w + fs * 2) * fill, fs * 2);
+      ctx.clip();
+      ctx.fillStyle = n.hlColor || '#FFF000';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+      nsSetFont(ctx, fs, 900);
+      ctx.fillText(text, cx, cy);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function nsDrawCta(ctx, W, H, t) {
+    const n = nsNow();
+    const kind = n.cta || 'none';
+    if (kind === 'none') return;
+    if (n.ctaLast2) {
+      const total = Math.max(0.1, totalOut());
+      if (t < total - 2) return;
+    }
+    const custom = String(n.ctaText || '').trim();
+    const text = custom || (kind === 'dm' ? '💬 프로필 DM 주문' : '👇 아래 클립에서 확인');
+    const fs = nsFit(ctx, text, H * 0.030, W * 0.78, 800, H * 0.02);
+    const w = nsMeasure(ctx, text, fs, 800);
+    const padX = fs * 0.62, h = fs * 2.05;
+    const cx = W / 2, cy = H * 0.865;
+    ctx.save();
+    ctx.fillStyle = kind === 'dm' ? 'rgba(255,61,110,.94)' : 'rgba(255,240,0,.95)';
+    rr(ctx, cx - w / 2 - padX, cy - h / 2, w + padX * 2, h, h / 2);
+    ctx.fill();
+    ctx.fillStyle = kind === 'dm' ? '#ffffff' : '#111111';
+    nsSetFont(ctx, fs, 800);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, cx, cy);
+    ctx.restore();
+  }
+
+  function nsDrawGuide(ctx, W, H) {
+    const bands = [
+      [0.15, 0.22, '상단 훅 2줄'],
+      [0.25, 0.65, '중앙 시연'],
+      [0.68, 0.75, '하단 자막'],
+      [0.76, 1.00, '클립 UI·CTA 회피']
+    ];
+    ctx.save();
+    ctx.lineWidth = Math.max(1, W * 0.003);
+    ctx.setLineDash([W * 0.02, W * 0.014]);
+    bands.forEach(function (b, i) {
+      const y0 = H * b[0], y1 = H * b[1];
+      ctx.fillStyle = i === 3 ? 'rgba(255,61,110,.10)' : 'rgba(0,229,255,.08)';
+      ctx.fillRect(0, y0, W, y1 - y0);
+      ctx.strokeStyle = 'rgba(0,229,255,.85)';
+      ctx.strokeRect(0, y0, W, y1 - y0);
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(190,244,255,.95)';
+      nsSetFont(ctx, Math.max(9, W * 0.022), 800);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(b[2] + ' ' + Math.round(b[0] * 100) + '~' + Math.round(b[1] * 100) + '%', W * 0.02, y0 + H * 0.006);
+      ctx.setLineDash([W * 0.02, W * 0.014]);
+    });
+    ctx.restore();
+  }
+
+  function nsDraw(ctx, W, H, t) {
+    nsDrawHook(ctx, W, H);
+    nsDrawSub(ctx, W, H, t);
+    nsDrawCta(ctx, W, H, t);
+    if (nsNow().guide) nsDrawGuide(ctx, W, H);
+  }
+
+  /* ---------- 코랩 TTS: 파일 → 길이 읽기 → 컷 길이 자동 맞춤 ---------- */
+  async function nsProbeAudio(file) {
+    return new Promise(function (resolve) {
+      let url = '';
+      try { url = URL.createObjectURL(file); } catch (e) { return resolve(0); }
+      const a = document.createElement('audio');
+      a.preload = 'metadata';
+      let done = false;
+      const fin = function (v) {
+        if (done) return;
+        done = true;
+        try { URL.revokeObjectURL(url); } catch (e) { /* noop */ }
+        resolve(v || 0);
+      };
+      a.addEventListener('loadedmetadata', function () { fin(isFinite(a.duration) ? a.duration : 0); });
+      a.addEventListener('error', function () { fin(0); });
+      setTimeout(function () { fin(isFinite(a.duration) ? a.duration : 0); }, 6000);
+      a.src = url;
+    });
+  }
+
+  async function nsAttachTts(clipId, file) {
+    if (!file) return;
+    const g = ensureAudioGraph();
+    let buffer = null;
+    if (g) {
+      try { await g.ctx.resume(); } catch (e) { /* noop */ }
+      try {
+        const ab = await file.arrayBuffer();
+        buffer = await new Promise(function (res, rej) {
+          try { g.ctx.decodeAudioData(ab.slice(0), res, rej); } catch (e) { rej(e); }
+        });
+      } catch (e) { buffer = null; }
+    }
+    let dur = buffer ? buffer.duration : 0;
+    if (!dur) dur = await nsProbeAudio(file);
+    if (!dur) {
+      toast('이 음성 파일을 읽지 못했어요. 코랩에서 받은 WAV/MP3인지 확인해 주세요.');
+      return;
+    }
+    naeshoTTS[clipId] = { name: file.name, dur: dur, buffer: buffer };
+    nsFitClipToAudio(clipId, true);
+    nsRenderClips();
+    dirty = true;
+    const c = S.clips.find(function (x) { return x.id === clipId; });
+    const out = c ? Math.max(0, c.b - c.a) / Math.max(0.25, S.speed) : dur;
+    if (out + 0.06 < dur) toast('음성 ' + fmtSec1(dur) + ' · 영상이 짧아 뒤 ' + fmtSec1(dur - out) + '이 잘려요');
+    else toast('음성 ' + fmtSec1(dur) + ' · 컷 길이를 음성에 맞췄어요');
+    if (!buffer) toast('길이만 읽었어요 · 이 브라우저에서는 내보낼 때 소리가 빠집니다');
+  }
+
+  function nsFitClipToAudio(clipId, silent) {
+    const t = naeshoTTS[clipId];
+    const c = S.clips.find(function (x) { return x.id === clipId; });
+    if (!t || !c) return;
+    const spd = Math.max(0.25, S.speed || 1);
+    const want = t.dur * spd;             // 출력(실시간) 길이가 음성 길이와 같아지도록
+    let end = c.a + want;
+    const srcDur = (isFinite(c.dur) && c.dur > 0) ? c.dur : 0;
+    if (srcDur) end = Math.min(end, srcDur);
+    end = Math.max(c.a + 0.4, end);
+    if (srcDur) end = Math.min(end, srcDur);
+    c.b = end;
+    invalidateTimeline();
+    syncTrimState();
+    updateTrimUI();
+    renderTimeline();
+    updateSpeedHint();
+    updateAutoInfo();
+    updateSrcInfo(sourceSummary());
+    dirty = true;
+    if (!silent) toast('컷 길이를 음성에 맞췄어요 · ' + fmtSec1(Math.max(0, c.b - c.a) / spd));
+  }
+
+  function nsStopTts() {
+    nsTtsNodes.forEach(function (n) {
+      try { n.onended = null; n.stop(); } catch (e) { /* noop */ }
+      try { n.disconnect(); } catch (e) { /* noop */ }
+    });
+    nsTtsNodes = [];
+  }
+
+  // 재생·내보내기 시작 시각(t0, 오디오 시계)과 출력 위치(outOffset)에 맞춰 컷별 음성을 건다.
+  function nsScheduleTts(g, t0, outOffset) {
+    nsStopTts();
+    if (!g || !g.ttsGain) return 0;
+    const T = timeline();
+    let count = 0;
+    S.clips.forEach(function (c, i) {
+      const tts = naeshoTTS[c.id];
+      if (!tts || !tts.buffer) return;
+      const start = T.cum[i] || 0;
+      const end = (i + 1 < T.cum.length) ? T.cum[i + 1] : T.total;
+      if (end <= outOffset + 0.01) return;
+      let when = 0, offset = 0;
+      if (start >= outOffset) { when = t0 + (start - outOffset); offset = 0; }
+      else { when = t0; offset = Math.max(0, outOffset - start); }
+      if (offset >= tts.dur - 0.03) return;
+      const room = Math.max(0.02, Math.min(tts.dur - offset, end - Math.max(start, outOffset)));
+      try {
+        const src = g.ctx.createBufferSource();
+        src.buffer = tts.buffer;
+        src.connect(g.ttsGain);
+        src.start(when, offset, room);
+        src.onended = function () {
+          const k = nsTtsNodes.indexOf(src);
+          if (k >= 0) nsTtsNodes.splice(k, 1);
+        };
+        nsTtsNodes.push(src);
+        nsTtsScheduled++;
+        count++;
+      } catch (e) { /* noop */ }
+    });
+    return count;
+  }
+  function nsTtsDebug() { return { live: nsTtsNodes.length, total: nsTtsScheduled }; }
+
+  /* ---------- 패널 그리기 ---------- */
+  function nsRenderClips() {
+    const box = $('#nsClipList');
+    if (!box) return;
+    const T = timeline();
+    if (!S.clips.length) {
+      box.innerHTML = '<p class="hint">영상을 먼저 불러오면 컷마다 음성을 붙일 수 있어요.</p>';
+      return;
+    }
+    box.innerHTML = '';
+    S.clips.forEach(function (c, i) {
+      const tts = naeshoTTS[c.id];
+      const outSec = T.items[i] ? T.items[i].dur : Math.max(0, c.b - c.a);
+      const row = document.createElement('div');
+      row.className = 'ns-clip' + (i === S.selClip ? ' on' : '');
+      row.dataset.clip = String(c.id);
+      const name = escHtml(c.name || ('클립 ' + (i + 1)));
+      const sub = escHtml(nsSubForClip(c));
+      const ttsState = tts
+        ? '<div class="ns-file-state' + (tts.dur - outSec > 0.06 ? ' warn' : '') + '">🎙 ' + escHtml(tts.name) + ' · ' + fmtSec1(tts.dur)
+          + (tts.dur - outSec > 0.06 ? ' · 영상보다 ' + fmtSec1(tts.dur - outSec) + ' 김' : ' · 컷과 일치') + '</div>'
+        : '<div class="ns-file-state" style="color:#8b98b0">🎙 음성 없음</div>';
+      row.innerHTML =
+        '<div class="ns-clip-head">' +
+          '<button class="ns-clip-no" data-act="sel" aria-label="' + (i + 1) + '번 컷 편집">' + (i + 1) + '</button>' +
+          '<div class="ns-clip-meta"><b>' + name + '</b><span>컷 ' + fmtSec1(outSec) + ' · 음성 ' + (tts ? fmtSec1(tts.dur) : '—') + '</span></div>' +
+          (tts ? '<button class="mini-btn" data-act="clear" aria-label="음성 지우기">✕</button>' : '') +
+        '</div>' +
+        '<input class="ns-clip-sub" type="text" data-act="sub" maxlength="60" placeholder="이 컷 자막 (비우면 공통 자막)" value="' + sub + '">' +
+        '<div class="btn-row">' +
+          '<label class="btn ghost sm file-btn">🎙 음성 붙이기<input type="file" accept="audio/*,.wav,.mp3,.m4a" data-act="tts"></label>' +
+          '<button class="btn ghost sm" data-act="fit"' + (tts ? '' : ' disabled') + '>음성 길이에 맞추기</button>' +
+        '</div>' + ttsState;
+      box.appendChild(row);
+    });
+  }
+
+  function nsRenderAll() {
+    const n = nsNow();
+    $$('#nsPresets [data-ns-preset]').forEach(function (b) { b.classList.toggle('on', b.dataset.nsPreset === n.preset); });
+    const note = $('#nsPresetNote');
+    if (note) note.textContent = nsPresetDef(n.preset).note;
+    $$('#nsMotion [data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === n.motion); });
+    $$('#nsCta [data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === (n.cta || 'none')); });
+    $$('#nsStage [data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === (n.stage || 'full')); });
+    $$('#nsFontSeg [data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === (n.font || 'sans')); });
+    $$('#nsHl [data-v]').forEach(function (b) { b.classList.toggle('on', String(b.dataset.v).toLowerCase() === String(n.hlColor || '').toLowerCase()); });
+    $$('#nsVoice [data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === nsVoice); });
+    const badge = $('#nsStateTag');
+    if (badge) { badge.textContent = n.on ? '켜짐' : '꺼짐'; badge.className = 'ns-tag' + (n.on ? ' on' : ''); }
+    const body = $('#nsBody');
+    if (body) body.classList.toggle('ns-off', !n.on);
+    nsRenderClips();
+  }
+
+  /* ---------- 숫자·영문 한글 음차 (코랩 Ming-3.0-tts 규칙) ---------- */
+  const NS_SINO = ['영', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
+  function nsKorInt(n) {
+    n = Math.floor(Math.abs(Number(n) || 0));
+    if (!n) return '영';
+    const U = ['', '십', '백', '천'];
+    const BIG = ['', '만', '억', '조'];
+    let out = '', group = 0;
+    while (n > 0 && group < BIG.length) {
+      const part = n % 10000;
+      if (part) {
+        let s = '', p = part;
+        for (let i = 3; i >= 0; i--) {
+          const pw = Math.pow(10, i);
+          const d = Math.floor(p / pw);
+          p = p % pw;
+          if (d) s += (d === 1 && i > 0 ? '' : NS_SINO[d]) + U[i];
+        }
+        out = s + BIG[group] + out;
+      }
+      n = Math.floor(n / 10000);
+      group++;
+    }
+    return out;
+  }
+  function nsKorNum(str) {
+    const parts = String(str).split('.');
+    let out = nsKorInt(parts[0]);
+    if (parts[1]) {
+      out += '점';
+      Array.from(parts[1]).forEach(function (d) { out += NS_SINO[Number(d)] || d; });
+    }
+    return out;
+  }
+  function nsHangulize(text) {
+    let s = String(text || '');
+    s = s.replace(/1\s*\+\s*1/g, '원플러스원');
+    s = s.replace(/(\d+)\s*만\s*원/g, function (m, n) { return ' ' + nsKorInt(n) + '만 원'; });
+    s = s.replace(/(\d+)\s*천\s*원/g, function (m, n) { return ' ' + nsKorInt(n) + '천 원'; });
+    s = s.replace(/(\d+(?:\.\d+)?)\s*%/g, function (m, n) { return ' ' + nsKorNum(n) + ' 퍼센트'; });
+    const units = [
+      [/(\d+(?:\.\d+)?)\s*(?:ml|mL|ML)\b/g, ' 미리'],
+      [/(\d+(?:\.\d+)?)\s*(?:kg|KG)\b/g, ' 킬로그램'],
+      [/(\d+(?:\.\d+)?)\s*(?:cm|CM)\b/g, ' 센티미터'],
+      [/(\d+(?:\.\d+)?)\s*(?:mm|MM)\b/g, ' 밀리미터'],
+      [/(\d+(?:\.\d+)?)\s*(?:g|G)\b/g, ' 그램'],
+      [/(\d+(?:\.\d+)?)\s*(?:L|l)\b/g, ' 리터']
+    ];
+    units.forEach(function (u) {
+      s = s.replace(u[0], function (m, n) { return ' ' + nsKorNum(n) + u[1]; });
+    });
+    // 한글 단위(초·분·개·원 …)는 숫자와 떨어뜨려 적어야 TTS 가 또박또박 읽는다
+    const counters = ['시간', '개월', '인분', '세트', '가지', '명', '장', '팩', '병', '박', '년', '월', '일', '주', '초', '분', '개', '원', '위', '회'];
+    const cre = new RegExp('(\\d+(?:\\.\\d+)?)\\s*(' + counters.join('|') + ')', 'g');
+    s = s.replace(cre, function (m, n, u) { return ' ' + nsKorNum(n) + ' ' + u; });
+    s = s.replace(/(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?/g, function (m) { return nsKorNum(String(m).replace(/,/g, '')); });
+    return s.replace(/\s{2,}/g, ' ').trim();
+  }
+  function nsIssues(text) {
+    const nums = String(text || '').match(/\d+(?:[.,]\d+)?/g) || [];
+    const words = String(text || '').match(/[A-Za-z]+/g) || [];
+    return { nums: Array.from(new Set(nums)), words: Array.from(new Set(words)) };
+  }
+
+  /* ---------- batch_tasks 생성기 ---------- */
+  function nsSentenceCount(text) {
+    const s = String(text || '').trim();
+    if (!s) return 0;
+    const lines = s.split(/\n+/).filter(function (x) { return x.trim(); });
+    const flat = s.replace(/\s*\n\s*/g, ' ');
+    const chunks = flat.replace(/([.!?~])\s+/g, '$1\u0001').split('\u0001').filter(function (x) { return x.trim(); });
+    return Math.max(lines.length, chunks.length);
+  }
+  function nsBuildBatch(voice, product, script) {
+    const v = NS_VOICES[voice] ? voice : 'living';
+    const cat = NS_VOICES[v].cat;
+    const name = String(product || '').replace(/["\\]/g, '').trim() || '상품';
+    const body = String(script || '').replace(/\s+/g, ' ').replace(/["\\]/g, '').trim();
+    const key = cat + '_' + v + '_' + name;
+    const speedNote = '# 성우 배속 기준: beauty 0.92 / living 1.02 / jian 1.02 / haeun 0.95';
+    return speedNote + '\nbatch_tasks = [\n    (\n        "' + key + '",\n        "' + v + '",\n        "' + body + '",\n    ),\n]';
+  }
+
+  async function nsCopy(text, btn) {
+    if (!text) { toast('먼저 batch_tasks를 만들어 주세요'); return false; }
+    let ok = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); ok = true; }
+    } catch (e) { ok = false; }
+    if (!ok) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (e) { ok = false; }
+    }
+    toast(ok ? '복사했어요 · 코랩 [셀 2]에 붙여넣으세요' : '복사가 막혔어요 · 코드를 길게 눌러 복사해 주세요');
+    if (ok && btn) {
+      const old = btn.textContent;
+      btn.textContent = '✓ 복사됨';
+      setTimeout(function () { btn.textContent = old; }, 1400);
+    }
+    return ok;
+  }
+
+  function nsGenerate() {
+    const scr = $('#nsScript');
+    const prod = $('#nsProduct');
+    const out = $('#nsCode');
+    const warn = $('#nsWarn');
+    if (!scr || !out) return '';
+    const script = scr.value.trim();
+    const lines = script.split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    const nSent = nsSentenceCount(script);
+    nsBatchCode = nsBuildBatch(nsVoice, prod ? prod.value : '', script);
+    out.textContent = nsBatchCode;
+    const iss = nsIssues(script);
+    const msgs = [];
+    if (!script) msgs.push('대본이 비어 있어요. 4문장을 적어 주세요.');
+    else if (nSent !== 4) msgs.push('4문장 구조로 맞춰 주세요 (지금 ' + nSent + '문장). 후킹 → 수치 해결 → 지인 추천 → CTA.');
+    if (script && (script.length < 120 || script.length > 230)) msgs.push('글자 수 ' + script.length + '자 — 15~25초 분량은 공백 포함 160~210자예요.');
+    if (iss.nums.length) msgs.push('숫자가 남아 있어요: <b>' + escHtml(iss.nums.join(', ')) + '</b> — 한글 음차로 바꿔야 발음이 안 뭉개져요.');
+    if (iss.words.length) msgs.push('영문이 남아 있어요: <b>' + escHtml(iss.words.join(', ')) + '</b> — 소리나는 대로 적어 주세요.');
+    if (!/[~?？!！]$/.test(script) && script) msgs.push('끝음은 마침표 대신 <b>~해요~ / ~보세요~ / ~서두르세요~</b>로 부드럽게 닫아 주세요.');
+    if (warn) {
+      warn.innerHTML = msgs.length
+        ? msgs.map(function (m) { return '· ' + m; }).join('<br>')
+        : '✓ 4문장 · 숫자·영문 없음 · 코랩 [셀 2]에 그대로 붙여넣으면 됩니다.';
+      warn.className = 'ns-warn' + (msgs.length ? '' : ' ok');
+    }
+    return nsBatchCode;
+  }
+
+  function nsInit() {
+    const onSw = $('#panel-naesho .sw[data-bind="naesho.on"]');
+    if (onSw) onSw.addEventListener('change', function () { nsRenderAll(); });
+    // 프리셋
+    $$('#nsPresets [data-ns-preset]').forEach(function (b) {
+      b.addEventListener('click', function () { nsApplyPreset(b.dataset.nsPreset); });
+    });
+    // 모션·CTA·배치·폰트·강조색
+    $$('#nsMotion [data-v]').forEach(function (b) {
+      b.addEventListener('click', function () { nsNow().motion = b.dataset.v; nsRenderAll(); dirty = true; });
+    });
+    $$('#nsCta [data-v]').forEach(function (b) {
+      b.addEventListener('click', function () { nsNow().cta = b.dataset.v; nsRenderAll(); dirty = true; });
+    });
+    $$('#nsStage [data-v]').forEach(function (b) {
+      b.addEventListener('click', function () { nsNow().stage = b.dataset.v; nsRenderAll(); dirty = true; });
+    });
+    $$('#nsFontSeg [data-v]').forEach(function (b) {
+      b.addEventListener('click', function () { nsNow().font = b.dataset.v; nsRenderAll(); dirty = true; });
+    });
+    $$('#nsHl [data-v]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        nsNow().hlColor = b.dataset.v;
+        const picker = $('#nsHlPick');
+        if (picker) picker.value = b.dataset.v;
+        nsRenderAll();
+        dirty = true;
+      });
+    });
+    const hlPick = $('#nsHlPick');
+    if (hlPick) {
+      hlPick.addEventListener('input', function () { nsNow().hlColor = hlPick.value; nsRenderAll(); dirty = true; });
+    }
+
+    // 컷별 자막 · 음성
+    const list = $('#nsClipList');
+    if (list) {
+      list.addEventListener('click', function (e) {
+        const row = e.target.closest('.ns-clip');
+        if (!row) return;
+        const id = Number(row.dataset.clip);
+        const idx = S.clips.findIndex(function (c) { return c.id === id; });
+        if (idx < 0) return;
+        const act = e.target.closest('[data-act]');
+        const kind = act ? act.dataset.act : '';
+        if (kind === 'sel') { setActive(idx); nsRenderAll(); seekOut(clipOutStart(idx)); return; }
+        if (kind === 'fit') { nsFitClipToAudio(id); nsRenderClips(); return; }
+        if (kind === 'clear') {
+          delete naeshoTTS[id];
+          nsRenderClips();
+          dirty = true;
+          toast('이 컷 음성을 지웠어요');
+          return;
+        }
+        if (!kind) { setActive(idx); nsRenderAll(); }
+      });
+      list.addEventListener('change', function (e) {
+        const row = e.target.closest('.ns-clip');
+        if (!row) return;
+        const id = Number(row.dataset.clip);
+        if (e.target.matches('input[type=file][data-act=tts]')) {
+          const f = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (f) nsAttachTts(id, f);
+          return;
+        }
+        if (e.target.matches('input[data-act=sub]')) {
+          const n = nsNow();
+          if (!n.subPerClip) n.subPerClip = {};
+          const v = e.target.value.trim();
+          if (v) n.subPerClip[id] = e.target.value;
+          else delete n.subPerClip[id];
+          dirty = true;
+        }
+      });
+      list.addEventListener('input', function (e) {
+        if (!e.target.matches('input[data-act=sub]')) return;
+        const row = e.target.closest('.ns-clip');
+        if (!row) return;
+        const id = Number(row.dataset.clip);
+        const n = nsNow();
+        if (!n.subPerClip) n.subPerClip = {};
+        const v = e.target.value.trim();
+        if (v) n.subPerClip[id] = e.target.value;
+        else delete n.subPerClip[id];
+        dirty = true;
+      });
+    }
+
+    // 전체 음성 길이에 맞추기
+    const addClip = $('#nsAddClip');
+    if (addClip) {
+      addClip.addEventListener('change', function () {
+        const files = Array.from(addClip.files || []);
+        addClip.value = '';
+        if (files.length) addFiles(files);
+      });
+    }
+    const fitAll = $('#nsFitAll');
+    if (fitAll) {
+      fitAll.addEventListener('click', function () {
+        const ids = Object.keys(naeshoTTS);
+        if (!ids.length) { toast('붙인 음성이 없어요'); return; }
+        ids.forEach(function (k) { nsFitClipToAudio(Number(k), true); });
+        nsRenderClips();
+        toast(ids.length + '개 컷 길이를 음성에 맞췄어요');
+      });
+    }
+
+    // batch_tasks 생성기
+    $$('#nsVoice [data-v]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        nsVoice = b.dataset.v;
+        nsRenderAll();
+        const d = $('#nsVoiceDesc');
+        if (d) d.textContent = NS_VOICES[nsVoice].desc + ' · 권장 배속 ' + NS_VOICES[nsVoice].speed.toFixed(2) + 'x';
+        if ($('#nsCode').textContent) nsGenerate();
+      });
+    });
+    const gen = $('#nsGen');
+    if (gen) gen.addEventListener('click', function () { nsGenerate(); });
+    const heal = $('#nsHangul');
+    if (heal) heal.addEventListener('click', function () {
+      const scr = $('#nsScript');
+      if (!scr) return;
+      scr.value = nsHangulize(scr.value);
+      nsGenerate();
+      toast('숫자·영문을 한글 음차로 바꿨어요 · 발음을 한 번 확인해 주세요');
+    });
+    const copy = $('#nsCopy');
+    if (copy) copy.addEventListener('click', function () { nsCopy($('#nsCode').textContent.trim(), copy); });
+    const scrEl = $('#nsScript');
+    if (scrEl) scrEl.addEventListener('blur', function () { if ($('#nsCode').textContent.trim()) nsGenerate(); });
+
+    const colab = $('#nsColab');
+    if (colab) colab.setAttribute('href', NS_COLAB);
+
+    nsRenderAll();
+  }
+
   function buildBindings() {
     $$('[data-bind]').forEach(function (el) {
       const path = el.dataset.bind;
@@ -4785,6 +5610,7 @@
     syncUI();
     renderCutUI();
     renderTplUI();
+    nsInit();
     afterClipsChanged();
     updateSrcInfo('샘플 데모 영상 · 0:15 · 1280×720');
     setCapabilityNote();
@@ -4894,6 +5720,60 @@
         };
       },
       job: function () { return buildJob(); },
+      // ----- 네쇼프로젝트 -----
+      naesho: function () {
+        const T = timeline();
+        return JSON.parse(JSON.stringify({
+          on: !!S.naesho.on, preset: S.naesho.preset, stage: S.naesho.stage,
+          hook1: S.naesho.hook1, hook2: S.naesho.hook2, sub: S.naesho.sub,
+          emphasis: S.naesho.emphasis, motion: S.naesho.motion, hlColor: S.naesho.hlColor,
+          cta: S.naesho.cta, size: S.naesho.size, guide: !!S.naesho.guide,
+          presets: Object.keys(NS_PRESETS),
+          rect: nsStageRect(1080, 1920),
+          clips: S.clips.map(function (c, i) {
+            const t = naeshoTTS[c.id];
+            return {
+              i: i, id: c.id, name: c.name, a: c.a, b: c.b,
+              out: T.items[i] ? T.items[i].dur : 0,
+              sub: nsSubForClip(c),
+              tts: t ? { name: t.name, dur: t.dur, decoded: !!t.buffer } : null
+            };
+          }),
+          ttsCount: Object.keys(naeshoTTS).length,
+          ttsNodes: nsTtsNodes.length,
+          ttsScheduledTotal: nsTtsScheduled,
+          batch: nsBatchCode
+        }));
+      },
+      nsSetPreset: function (id) { nsApplyPreset(id, true); return S.naesho.preset; },
+      nsSet: function (k, v) { setPath('naesho.' + k, v); syncUI(); nsRenderAll(); dirty = true; return getPath('naesho.' + k); },
+      nsGenBatch: function (voice, name, script) {
+        if (voice) nsVoice = voice;
+        const p = $('#nsProduct'); const s2 = $('#nsScript');
+        if (name != null && p) p.value = name;
+        if (script != null && s2) s2.value = script;
+        nsRenderAll();
+        return nsGenerate();
+      },
+      nsHangulize: function (t) { return nsHangulize(t); },
+      nsWarn: function () { return $('#nsWarn') ? $('#nsWarn').textContent : ''; },
+      nsSubInfo: function () {
+        const text = nsActiveSub(outTime());
+        const W = preview.width, H = preview.height;
+        const base = H * 0.040 * (Number(S.naesho.size || 100) / 100);
+        const fs = nsFit(pctx, text, base, W * 0.80, 900, base * 0.50);
+        return { text: text, base: base, fs: fs, w: nsMeasure(pctx, text, fs, 900), W: W, H: H, font: nsFontStack(), size: S.naesho.size };
+      },
+      nsFit: function (clipId) { nsFitClipToAudio(Number(clipId) || S.clips[0].id); return S.clips.map(function (c) { return [c.a, c.b]; }); },
+      nsTtsState: function () {
+        return Object.keys(naeshoTTS).map(function (k) { return { id: Number(k), dur: naeshoTTS[k].dur, decoded: !!naeshoTTS[k].buffer, name: naeshoTTS[k].name }; });
+      },
+      // 프리뷰 캔버스의 특정 지점 픽셀(레이아웃이 실제로 그려졌는지 확인용)
+      nsPixel: function (fx, fy) {
+        const x = Math.round(preview.width * fx), y = Math.round(preview.height * fy);
+        const d = pctx.getImageData(x, y, 1, 1).data;
+        return [d[0], d[1], d[2], d[3]];
+      },
       // ----- 컷(씬) 분할 -----
       cut: function () {
         return {

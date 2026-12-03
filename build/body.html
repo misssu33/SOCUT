@@ -547,6 +547,170 @@
           </div>
         </div>
 
+        <!-- ---------- 네쇼프로젝트 (네이버 클립·쇼핑 커넥트) ---------- -->
+        <div class="panel" id="panel-naesho">
+          <div class="card ns-hero">
+            <div class="ns-hero-head">
+              <div style="min-width:0">
+                <h2 class="card-title"><span class="dot"></span>네쇼프로젝트 레이아웃 <span class="ns-tag" id="nsStateTag">꺼짐</span></h2>
+                <p class="hint ns-hero-hint">상단 2줄 훅(15~22%) → 중앙 시연(25~65%) → 하단 자막(68~75%) → 최하단 CTA. 켜면 위 미리보기와 내보내기에 그대로 적용됩니다.</p>
+              </div>
+              <input type="checkbox" class="sw" data-bind="naesho.on" aria-label="네쇼 레이아웃 켜기">
+            </div>
+            <div class="ns-presets" id="nsPresets" role="group" aria-label="네쇼 프리셋 6종">
+              <button class="ns-preset" data-ns-preset="A"><b>A 만능</b><span>기본형</span></button>
+              <button class="ns-preset" data-ns-preset="B"><b>B 문제해결</b><span>비포·애프터</span></button>
+              <button class="ns-preset" data-ns-preset="C"><b>C 뷰티감성</b><span>외곽선</span></button>
+              <button class="ns-preset" data-ns-preset="D"><b>D 큐레이션</b><span>저장유도</span></button>
+              <button class="ns-preset" data-ns-preset="T1"><b>T1 여행감성</b><span>호캉스·카페</span></button>
+              <button class="ns-preset" data-ns-preset="T2"><b>T2 여행가성비</b><span>특가·액티비티</span></button>
+            </div>
+            <p class="hint" id="nsPresetNote">프리셋을 고르면 폰트·바탕·강조색·모션·CTA가 한 번에 잡힙니다. 글자는 그대로 남아요.</p>
+          </div>
+
+          <div id="nsBody">
+            <details class="card" open>
+              <summary>
+                <span class="sum-title">상단 2줄 훅<span class="tag">15~22%</span></span>
+                <span style="display:flex;align-items:center;gap:10px">
+                  <input type="checkbox" class="sw" data-bind="naesho.hookOn" aria-label="상단 훅 켜기">
+                  <span class="chev"></span>
+                </span>
+              </summary>
+              <div class="acc-body">
+                <div class="field"><label>훅 1줄 (8자 이내 권장)</label><input type="text" data-bind="naesho.hook1" maxlength="16" placeholder="겨울 앞유리 성에"></div>
+                <div class="field"><label>훅 2줄</label><input type="text" data-bind="naesho.hook2" maxlength="16" placeholder="삼십 초면 끝"></div>
+                <p class="hint">여행 프리셋은 1줄을 <b>📍지역명</b>, 2줄을 핵심 키워드로 쓰면 잘 맞아요. 글자는 폭에 맞춰 자동으로 줄어듭니다.</p>
+              </div>
+            </details>
+
+            <details class="card" open>
+              <summary>
+                <span class="sum-title">하단 자막 · 강조어<span class="tag">68~75%</span></span>
+                <span style="display:flex;align-items:center;gap:10px">
+                  <input type="checkbox" class="sw" data-bind="naesho.subOn" aria-label="하단 자막 켜기">
+                  <span class="chev"></span>
+                </span>
+              </summary>
+              <div class="acc-body">
+                <div class="field"><label>공통 자막 (컷별 자막이 비어 있을 때)</label><input type="text" data-bind="naesho.sub" maxlength="60" placeholder="이거 하나면 아침 준비가 빨라져요"></div>
+                <div class="field"><label>강조어 (쉼표로 여러 개)</label><input type="text" data-bind="naesho.emphasis" maxlength="40" placeholder="삼십 초, 무료배송"></div>
+                <div class="field"><label>강조색</label>
+                  <div class="ns-hl-row" id="nsHl" role="group" aria-label="강조색">
+                    <button class="ns-swatch" data-v="#FFF000" style="background:#FFF000" aria-label="형광 노랑"></button>
+                    <button class="ns-swatch" data-v="#FF3B30" style="background:#FF3B30" aria-label="경고 빨강"></button>
+                    <button class="ns-swatch" data-v="#FFF380" style="background:#FFF380" aria-label="연노랑"></button>
+                    <button class="ns-swatch" data-v="#00E5FF" style="background:#00E5FF" aria-label="민트"></button>
+                    <button class="ns-swatch" data-v="#FF9500" style="background:#FF9500" aria-label="주황"></button>
+                    <input type="color" id="nsHlPick" value="#FFF000" aria-label="강조색 직접 고르기">
+                  </div>
+                </div>
+                <div class="field"><label>자막 모션</label>
+                  <div class="seg tiny wrap" id="nsMotion">
+                    <button data-v="none">없음</button>
+                    <button data-v="punch">펀치</button>
+                    <button data-v="pop">팝</button>
+                    <button data-v="rise">라이즈</button>
+                    <button data-v="colorfill">컬러필</button>
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="row-head"><label for="nsSize">글자 크기</label><output data-out="naesho.size" data-unit="%">100%</output></div>
+                  <input type="range" id="nsSize" data-bind="naesho.size" min="70" max="140" step="5" value="100">
+                </div>
+                <p class="hint">모션은 <b>컷이 바뀔 때마다</b> 다시 시작합니다. 여행 프리셋은 모션 없음이 기본이에요.</p>
+              </div>
+            </details>
+
+            <details class="card">
+              <summary>
+                <span class="sum-title">최하단 CTA<span class="tag">76~100%</span></span>
+                <span class="chev"></span>
+              </summary>
+              <div class="acc-body">
+                <div class="field"><label>CTA 종류</label>
+                  <div class="seg tiny" id="nsCta">
+                    <button data-v="clip">클립 ↓</button>
+                    <button data-v="dm">DM 💬</button>
+                    <button data-v="none">없음</button>
+                  </div>
+                </div>
+                <div class="field"><label>CTA 문구 (비우면 기본 문구)</label><input type="text" data-bind="naesho.ctaText" maxlength="24" placeholder="아래 클립에서 확인"></div>
+                <div class="field check-line"><label class="chk"><input type="checkbox" data-bind="naesho.ctaLast2"> 마지막 2초에만 보이기</label></div>
+                <p class="hint">최하단 24%는 클립 쇼핑태그·댓글 UI가 덮는 자리예요. CTA는 그 위 86% 높이에 얹습니다.</p>
+              </div>
+            </details>
+
+            <div class="card">
+              <h2 class="card-title"><span class="dot"></span>영상 배치 · 안내선</h2>
+              <div class="field"><label>영상이 놓이는 자리</label>
+                <div class="seg tiny wrap" id="nsStage">
+                  <button data-v="full">화면 전체</button>
+                  <button data-v="band">중앙 시연 밴드</button>
+                  <button data-v="frame">가운데 액자</button>
+                </div>
+              </div>
+              <div class="field check-line"><label class="chk"><input type="checkbox" data-bind="naesho.guide"> 4구간 안내선 보기 (미리보기만, 내보내기엔 안 들어감)</label></div>
+              <p class="hint">밴드는 25~65%에 영상을 넣고 위아래를 흐린 배경으로 채웁니다. 제품 클로즈업 컷에 잘 맞아요.</p>
+            </div>
+
+            <div class="card">
+              <h2 class="card-title"><span class="dot"></span>컷별 코랩 TTS 음성<span class="tag" id="nsTtsTag">Web Audio</span></h2>
+              <p class="hint">코랩에서 받은 <b>.wav / .mp3</b>를 폰에서 바로 골라 붙이면, 브라우저가 실제 음성 길이를 읽어 <b>그 컷 길이를 자동으로 맞춥니다</b>. 내보낼 때 음성도 함께 합쳐져요.</p>
+              <div id="nsClipList" aria-label="컷별 음성 목록"></div>
+              <div class="btn-row">
+                <label class="btn ghost sm file-btn">＋ 영상 클립 추가
+                  <input type="file" id="nsAddClip" accept="video/*" multiple>
+                </label>
+                <button class="btn ghost sm" id="nsFitAll">모든 컷을 음성에 맞추기</button>
+              </div>
+              <div class="row">
+                <div class="row-head"><label for="nsTtsVol">음성 크기</label><output data-out="naesho.ttsVol" data-unit="%">100%</output></div>
+                <input type="range" id="nsTtsVol" data-bind="naesho.ttsVol" min="0" max="130" step="5" value="100">
+              </div>
+              <p class="hint" id="nsTtsNote">배속을 바꾸면 컷 길이도 같이 늘어나니, 음성을 맞출 때는 <b>1.0x</b>에서 맞추는 걸 권해요. 영상보다 음성이 길면 뒤가 잘리니 컷을 이어 붙여 주세요.</p>
+            </div>
+
+            <div class="card ns-batch">
+              <h2 class="card-title"><span class="dot"></span>코랩 TTS <code>batch_tasks</code> 생성기</h2>
+              <p class="hint">4문장 대본을 넣고 성우를 고르면 코랩 <b>[셀 2]</b>에 그대로 붙일 코드를 만듭니다. 숫자·영문은 한글 음차로 바꿔야 발음이 안 뭉개져요.</p>
+              <div class="field"><label>성우</label>
+                <div class="seg tiny wrap" id="nsVoice">
+                  <button data-v="beauty">뷰티 · beauty</button>
+                  <button data-v="living">리빙 · living</button>
+                  <button data-v="jian">여행감성 · jian</button>
+                  <button data-v="haeun">여행특가 · haeun</button>
+                </div>
+                <p class="hint" id="nsVoiceDesc" style="margin-top:6px">쇼핑 · 리빙·주방·생활용품·가전 · 권장 배속 1.02x</p>
+              </div>
+              <div class="field"><label>상품·주제 요약 (task 이름에 들어감)</label><input type="text" id="nsProduct" maxlength="30" placeholder="앞유리 성에 제거 스프레이"></div>
+              <div class="field"><label>대본 4문장 (줄바꿈으로 4줄)</label>
+                <textarea class="ns-script" id="nsScript" rows="5" placeholder="1. 요즘 아침에 앞유리 성에 때문에 늦잠 깨시죠?&#10;2. 이 스프레이 하나면 삼십 초 만에 유리가 뽀득해져요&#10;3. 저도 내돈내산으로 써봤는데 진짜 편하더라고요&#10;4. 품절되기 전에, 꼭 한번 써보세요~"></textarea>
+              </div>
+              <div class="btn-row">
+                <button class="btn ghost sm" id="nsHangul">숫자·영문 한글 음차로 바꾸기</button>
+                <button class="btn primary sm" id="nsGen">batch_tasks 만들기</button>
+              </div>
+              <div class="ns-warn" id="nsWarn">4문장을 넣고 <b>batch_tasks 만들기</b>를 누르면 숫자·영문·끝음처리를 점검해 드려요.</div>
+              <pre class="ns-code" id="nsCode" aria-live="polite">batch_tasks = []</pre>
+              <div class="btn-row">
+                <button class="btn primary sm" id="nsCopy">📋 코드 복사</button>
+                <a class="btn ghost sm" id="nsColab" href="https://colab.research.google.com/drive/1e3tLSL_EFsAtVDjvPJ7zcTg36_blS2PB" target="_blank" rel="noopener">코랩 노트북 열기 ↗</a>
+              </div>
+              <p class="hint">고정 성우 배속 — beauty <b>0.92x</b> · living <b>1.02x</b> · jian <b>1.02x</b> · haeun <b>0.95x</b>. 하단 자막과 나레이션은 100% 일치시켜 주세요.</p>
+            </div>
+
+            <div class="card">
+              <h2 class="card-title"><span class="dot"></span>스마트폰 3단계</h2>
+              <ol class="ns-steps">
+                <li><b>영상 불러오기</b> — 편집 탭에서 컷이 될 영상을 고르고, 필요한 만큼 클립을 이어 붙입니다.</li>
+                <li><b>음성 붙이고 자막</b> — 위 <b>컷별 코랩 TTS 음성</b>에서 코랩이 내려준 wav를 고르면 컷 길이가 맞춰지고, 컷마다 자막을 적습니다. 프리셋 A~D·T1·T2로 조판을 잡습니다.</li>
+                <li><b>내보내기</b> — 내보내기 탭에서 1080p를 고르고 저장하면 음성·자막이 합쳐진 webm이 폰에 내려받아집니다.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
         <!-- ---------- 내보내기 ---------- -->
         <div class="panel" id="panel-export">
           <div class="card">
@@ -558,7 +722,8 @@
                 <button data-q="1080" class="on">1080p (고화질)</button>
               </div>
             </div>
-            <button class="btn primary big" id="btnExport">⬇︎ 영상 내보내기 (.webm)</button>
+            <button class="btn primary big" id="btnExport">⬇︎ 영상 내보내기 (.mp4 / .webm)</button>
+            <p class="hint">휴대폰 Chrome·삼성 인터넷은 <b>MP4</b>로 저장되고, MP4를 못 쓰는 브라우저는 <b>WebM</b>으로 자동 전환됩니다. 완성된 파일은 갤러리·다운로드 폴더에 바로 내려받아져요.</p>
             <div class="btn-row"><button class="btn ghost" id="btnCancelExport" hidden>내보내기 취소</button></div>
             <div class="progress" id="progressWrap" hidden>
               <div class="bar"><div class="pf" id="progressFill"></div></div>
@@ -588,7 +753,7 @@
             <ul class="caveat">
               <li>브라우저가 <b>실시간으로 녹화</b>하는 방식이라, 내보내는 시간만큼 화면을 켜 두셔야 해요. (15초 영상 → 약 15초)</li>
               <li>클립을 여러 개 이어 붙이면 <b>전체 길이</b>만큼 녹화합니다. 클립이 바뀌는 순간이 아주 짧게 끊겨 보일 수 있어요.</li>
-              <li>결과물은 <b>.webm</b> 파일이에요. 유튜브 쇼츠 웹 업로드는 그대로 되고, 휴대폰 앱 업로드나 인스타 릴스는 mp4를 선호하니 필요하면 갤러리·변환 앱에서 mp4로 바꿔 주세요.</li>
+              <li>결과물은 브라우저가 고른 형식(<b>.mp4</b> 또는 <b>.webm</b>)으로 저장돼요. 인스타 릴스·네이버 클립 앱 업로드에는 MP4가 편하고, MP4가 안 되면 갤러리·변환 앱에서 바꿔 주세요.</li>
               <li>사파리(아이폰)는 webm 저장·재생이 제한될 수 있어요. 아이폰은 Chrome 앱 사용을 권장합니다.</li>
               <li>오디오 녹음이 막힌 브라우저에서는 <b>무음</b>으로 저장되고 그 사실을 알려 드려요.</li>
             </ul>
@@ -611,6 +776,10 @@
     <button class="tab" data-tab="overlay" role="tab" aria-selected="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v2.4H4V6Zm0 4.8h16v2.4H4v-2.4Zm0 4.8h9V18H4v-2.4Z"/></svg>
       <span>텍스트</span>
+    </button>
+    <button class="tab" data-tab="naesho" role="tab" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v3.2H4V4Zm0 4.6h16v2.2H4V8.6Zm0 3.6h7V20H4v-7.8Zm9 0h7V20h-7v-7.8Z"/></svg>
+      <span>네쇼</span>
     </button>
     <button class="tab" data-tab="color" role="tab" aria-selected="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.4 0 2.2-.8 2.2-1.9 0-1.3-1.1-1.7-1.1-2.8 0-.9.7-1.5 1.7-1.5H17a4 4 0 0 0 4-4c0-4.3-4-7.8-9-7.8Zm-4.5 9a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8Zm3-3.6a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8Zm4.6 0a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8Z"/></svg>
@@ -684,6 +853,7 @@
       <li>장면이 바뀌는 곳을 한 번에 나누려면 <b>⚡ 장면 전환 감지 → 바로 분할</b>을 누르세요. 마음에 안 들면 <b>분할 되돌리기</b>.</li>
       <li><b>텍스트</b> 탭에서 제목·댓글 카드·코너 라벨·자막을, <b>색감</b>·<b>화면</b>에서 필터와 프레임을 바꿉니다.</li>
       <li>배치·조판을 통째로 바꾸고 싶으면 위쪽 <b>🎨</b> 또는 <b>화면</b> 탭의 <b>템플릿</b>을 누르세요. 16종 중 하나를 고르면 캔버스·영상 배치·제목·자막·댓글 카드가 한 번에 바뀌고 글자 내용은 남습니다.</li>
+      <li><b>네쇼</b> 탭은 네이버 클립·쇼핑 커넥트용 4구간 조판입니다. 프리셋(A·B·C·D·T1·T2)을 고르고, 위 <b>컷별 코랩 TTS 음성</b>에 코랩에서 받은 wav를 붙이면 컷 길이가 음성에 맞춰지고 <code>batch_tasks</code> 코드도 여기서 바로 복사합니다.</li>
       <li><b>내보내기</b> 탭에서 화질을 고르고 저장하면 .webm 파일이 내려받아집니다. 파일은 서버로 가지 않습니다.</li>
     </ol>
     <button class="btn primary" id="btnCloseHelp" style="width:100%">알겠어요</button>
