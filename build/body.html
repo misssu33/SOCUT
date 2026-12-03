@@ -1,3 +1,17 @@
+<script>
+/* 3단 높이(미리보기·타임라인) 저장값 복원 — 첫 페인트 전에 적용해 크기 깜빡임을 막는다 */
+(function () {
+  try {
+    var s = JSON.parse(localStorage.getItem('socut-layout-v1') || 'null');
+    if (!s) return;
+    var r = document.documentElement.style;
+    if (s.frame) { r.setProperty('--frame-h', Math.round(s.frame) + 'px'); document.documentElement.classList.add('lay-custom'); }
+    if (s.film) { r.setProperty('--film-h', Math.round(s.film) + 'px'); r.setProperty('--wave-h', Math.max(10, Math.round(s.film * 0.6)) + 'px'); }
+    if (s.tlMin) document.documentElement.classList.add('tl-min');
+  } catch (e) { /* noop */ }
+})();
+</script>
+
 <header class="topbar">
   <div class="brand">
     <span class="logo">🎞️</span>
@@ -38,6 +52,18 @@
       </div>
     </div>
 
+    <!-- 3단 높이 조절 ①: 미리보기 ↔ 타임라인 경계 (위아래로 끌기) -->
+    <div class="split-bar" id="splitA" role="separator" aria-orientation="horizontal"
+         aria-label="미리보기·타임라인 높이 조절 — 위아래로 끌거나 빠른 크기 버튼을 누르세요" tabindex="0">
+      <span class="split-grip" aria-hidden="true">⠿</span>
+      <div class="split-chips" role="group" aria-label="빠른 화면 크기">
+        <button type="button" class="split-chip" data-lay="preview-big">미리보기 크게</button>
+        <button type="button" class="split-chip" data-lay="default">기본</button>
+        <button type="button" class="split-chip" data-lay="tl-fold">타임라인 접기</button>
+        <button type="button" class="split-chip" data-lay="panel-big">패널 크게</button>
+      </div>
+    </div>
+
     <!-- 3트랙 타임라인 -->
     <div class="tl" id="tl">
       <div class="tl-scroll" id="tlScroll">
@@ -56,6 +82,13 @@
           <div class="tl-playhead" id="tlPlayhead" aria-hidden="true"><i></i></div>
         </div>
       </div>
+    </div>
+
+    <!-- 3단 높이 조절 ②: 타임라인 ↔ 편집 패널 경계 (위아래로 끌기) -->
+    <div class="split-bar b2" id="splitB" role="separator" aria-orientation="horizontal"
+         aria-label="타임라인·편집 패널 높이 조절 — 위아래로 끌어 패널을 넓히세요" tabindex="0"
+         title="끌어서 타임라인·편집 패널 높이 조절">
+      <span class="split-grip" aria-hidden="true">⠿ 패널</span>
     </div>
   </section>
 

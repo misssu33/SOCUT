@@ -5694,11 +5694,187 @@
     bindTimeline();
   }
 
+  /* ============================================================
+     3단 높이 조절 — 미리보기 · 타임라인 · 편집 패널
+     경계 바(splitA/splitB)를 위아래로 끌거나 빠른 크기 칩을 누르면
+     --frame-h(미리보기) · --film-h/--wave-h(타임라인)가 바뀌고,
+     편집 패널(.layout)이 남은 높이를 그대로 가져간다.
+     바뀐 값은 localStorage(socut-layout-v1)에 저장해 새로고침해도 유지된다.
+     ============================================================ */
+  const LAY_KEY = 'socut-layout-v1';
+  const LAY = { frame: null, film: null, tlMin: false, mode: 'default' };
+  const LAY_MIN_FRAME = 120;    // 미리보기 최소 높이
+  const LAY_MIN_FILM = 26;      // 필름 한 줌(접었을 때)
+  const LAY_MIN_PANEL = 132;    // 편집 패널에 늘 남겨 둘 높이
+  const LAY_MAX_FILM = 260;
+  const layRoot = document.documentElement;
+  const layLayoutEl = function () { return $('.layout'); };
+  function layFrameNow() { return Math.round(preview.getBoundingClientRect().height); }
+  function layFilmNow() { return tlFilmEl ? Math.round(tlFilmEl.getBoundingClientRect().height) : 0; }
+  function layPanelRoom() { const l = layLayoutEl(); return l ? l.clientHeight : 0; }
+  function layMaxFrame() { return Math.round(window.innerHeight * 0.78); }
+
+  function laySave() {
+    try { localStorage.setItem(LAY_KEY, JSON.stringify({ frame: LAY.frame, film: LAY.film, tlMin: LAY.tlMin, mode: LAY.mode })); } catch (e) { /* noop */ }
+  }
+  function layLoad() {
+    try {
+      const s = JSON.parse(localStorage.getItem(LAY_KEY) || 'null');
+      if (!s) return;
+      LAY.frame = s.frame || null;
+      LAY.film = s.film || null;
+      LAY.tlMin = !!s.tlMin;
+      LAY.mode = s.mode || 'custom';
+    } catch (e) { /* noop */ }
+  }
+  function laySyncChips() {
+    $$('.split-chip').forEach(function (b) { b.classList.toggle('on', b.dataset.lay === LAY.mode); });
+  }
+  function layApply(save) {
+    const r = layRoot.style;
+    if (LAY.frame == null) { r.removeProperty('--frame-h'); layRoot.classList.remove('lay-custom'); }
+    else { r.setProperty('--frame-h', Math.round(LAY.frame) + 'px'); layRoot.classList.add('lay-custom'); }
+    if (LAY.film == null) { r.removeProperty('--film-h'); r.removeProperty('--wave-h'); }
+    else {
+      r.setProperty('--film-h', Math.round(LAY.film) + 'px');
+      r.setProperty('--wave-h', Math.max(10, Math.round(LAY.film * 0.6)) + 'px');
+    }
+    layRoot.classList.toggle('tl-min', !!LAY.tlMin);
+    laySyncChips();
+    if (save) laySave();
+    dirty = true;
+  }
+  function laySetFrame(v) { LAY.frame = clamp(Math.round(v), LAY_MIN_FRAME, layMaxFrame()); }
+  function laySetFilm(v) { LAY.film = clamp(Math.round(v), LAY_MIN_FILM, LAY_MAX_FILM); }
+  // 화면 높이가 줄었는데 저장된 높이가 너무 크면, 패널 최소 높이를 지키게 줄인다
+  function layClamp() {
+    let changed = false;
+    if (LAY.frame != null && LAY.frame > layMaxFrame()) { LAY.frame = layMaxFrame(); changed = true; }
+    if (LAY.frame != null || LAY.film != null) {
+      if (LAY.film != null && LAY.film > LAY_MIN_FILM && layPanelRoom() < LAY_MIN_PANEL) {
+        const cut = Math.min(LAY_MIN_PANEL - layPanelRoom(), LAY.film - LAY_MIN_FILM);
+        if (cut > 0) { LAY.film -= cut; changed = true; }
+      }
+      if (LAY.frame != null && LAY.frame > LAY_MIN_FRAME && layPanelRoom() < LAY_MIN_PANEL) {
+        const cut = Math.min(LAY_MIN_PANEL - layPanelRoom(), LAY.frame - LAY_MIN_FRAME);
+        if (cut > 0) { LAY.frame -= cut; changed = true; }
+      }
+    }
+    if (changed) layApply(false);
+  }
+
+  // 경계 바 드래그 — 포인터·터치 공통(포인터 캐쳐). 바를 아래로 끌면 위 영역이 커진다.
+  function layBindDrag(el, kind) {
+    if (!el) return;
+    let id = null, startY = 0, startVal = 0, room = 0;
+    const now = function () { return kind === 'frame' ? layFrameNow() : layFilmNow(); };
+    el.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('button, a, input')) return;
+      id = e.pointerId;
+      startY = e.clientY;
+      startVal = now();
+      room = layPanelRoom();
+      try { el.setPointerCapture(id); } catch (err) { /* noop */ }
+      el.classList.add('on');
+      document.body.classList.add('lay-dragging');
+      e.preventDefault();
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (id == null || e.pointerId !== id) return;
+      e.preventDefault();
+      const dy = e.clientY - startY;
+      const extra = Math.max(0, room - LAY_MIN_PANEL);   // 패널을 이만큼까지 내줄 수 있다
+      const cap = startVal + extra;
+      if (kind === 'frame') laySetFrame(clamp(startVal + dy, LAY_MIN_FRAME, Math.min(cap, layMaxFrame())));
+      else { LAY.tlMin = false; laySetFilm(clamp(startVal + dy, LAY_MIN_FILM, Math.min(cap, LAY_MAX_FILM))); }
+      LAY.mode = 'custom';
+      layApply(false);
+    });
+    const end = function () {
+      if (id == null) return;
+      try { el.releasePointerCapture(id); } catch (err) { /* noop */ }
+      id = null;
+      el.classList.remove('on');
+      document.body.classList.remove('lay-dragging');
+      layApply(true);
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('lostpointercapture', end);
+    // 키보드 접근성: 경계 바에 포커스를 두고 ↑/↓ 로 조절
+    el.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      const d = (e.key === 'ArrowDown' ? 1 : -1) * (e.shiftKey ? 40 : 16);
+      if (kind === 'frame') laySetFrame(layFrameNow() + d);
+      else { LAY.tlMin = false; laySetFilm(layFilmNow() + d); }
+      LAY.mode = 'custom';
+      layApply(true);
+    });
+  }
+
+  // 빠른 크기 전환
+  function layQuick(mode) {
+    const room = layPanelRoom();
+    if (mode === 'default') {
+      LAY.frame = null; LAY.film = null; LAY.tlMin = false;
+      LAY.mode = 'default';
+      layApply(true);
+      toast('기본 화면으로 돌아왔어요');
+      return;
+    }
+    if (mode === 'preview-big') {
+      LAY.tlMin = false;
+      laySetFilm(LAY_MIN_FILM);
+      layApply(false);
+      const extra = Math.max(0, layPanelRoom() - LAY_MIN_PANEL);
+      laySetFrame(layFrameNow() + extra);
+      LAY.mode = 'preview-big';
+      layApply(true);
+      toast('미리보기를 키웠어요 · 패널은 ' + LAY_MIN_PANEL + 'px 남겨요');
+      return;
+    }
+    if (mode === 'tl-fold') {
+      LAY.tlMin = true;
+      laySetFilm(LAY_MIN_FILM);
+      LAY.mode = 'tl-fold';
+      layApply(true);
+      toast('타임라인을 접었어요 · 편집 패널이 넓어졌어요');
+      return;
+    }
+    if (mode === 'panel-big') {
+      LAY.tlMin = true;
+      laySetFilm(LAY_MIN_FILM);
+      laySetFrame(LAY_MIN_FRAME);
+      LAY.mode = 'panel-big';
+      layApply(true);
+      toast('편집 패널을 가장 크게 폈어요');
+      return;
+    }
+    if (mode === 'custom') { LAY.mode = 'custom'; layApply(true); }
+  }
+
+  function layInit() {
+    layLoad();
+    layBindDrag($('#splitA'), 'frame');
+    layBindDrag($('#splitB'), 'film');
+    $$('.split-chip').forEach(function (b) {
+      b.addEventListener('click', function (e) { e.stopPropagation(); layQuick(b.dataset.lay); });
+    });
+    layApply(false);
+    // 화면이 작아졌을 때(회전·주소창 변화) 편집 패널이 사라지지 않게 다시 조여 준다
+    const onResize = function () { layClamp(); };
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', function () { setTimeout(onResize, 250); });
+    requestAnimationFrame(layClamp);
+  }
+
   /* ---------------- init ---------------- */
   function init() {
     readScale();
     applyAspect();
     buildBindings();
+    layInit();
     S.clips = [makeDemoClip()];
     playIdx = 0;
     S.selClip = 0;
@@ -5730,6 +5906,13 @@
       totalOut: function () { return totalOut(); },
       cutStats: function () { return cutStats(); },
       fontFamily: function () { return fontFamily(); },
+      // 3단 높이 상태·조작 (테스트·디버깅용)
+      layout: function () {
+        return { frame: LAY.frame, film: LAY.film, tlMin: LAY.tlMin, mode: LAY.mode,
+          previewH: layFrameNow(), filmH: layFilmNow(), panelH: layPanelRoom(),
+          waveVisible: !!$('#tlWaveTrack') && getComputedStyle($('#tlWaveTrack')).display !== 'none' };
+      },
+      setLayout: function (mode) { layQuick(mode); return this.layout(); },
       // 웹폰트 상태 — 프리셋 폰트가 실제로 로드됐는지 확인용
       fonts: function () { return wfInfo(); },
       fontNeeded: function () { return wfNeeded(); },
