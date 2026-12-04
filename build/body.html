@@ -630,14 +630,16 @@
                 <div class="field"><label>강조어 (쉼표로 여러 개)</label><input type="text" data-bind="naesho.emphasis" maxlength="40" placeholder="삼십 초, 무료배송"></div>
                 <div class="field"><label>강조색</label>
                   <div class="ns-hl-row" id="nsHl" role="group" aria-label="강조색">
+                    <button class="ns-swatch" data-v="#FFD400" style="background:#FFD400" aria-label="고시인성 노랑"></button>
                     <button class="ns-swatch" data-v="#FFF000" style="background:#FFF000" aria-label="형광 노랑"></button>
                     <button class="ns-swatch" data-v="#FF3B30" style="background:#FF3B30" aria-label="경고 빨강"></button>
                     <button class="ns-swatch" data-v="#FFF380" style="background:#FFF380" aria-label="연노랑"></button>
                     <button class="ns-swatch" data-v="#00E5FF" style="background:#00E5FF" aria-label="민트"></button>
                     <button class="ns-swatch" data-v="#FF9500" style="background:#FF9500" aria-label="주황"></button>
-                    <input type="color" id="nsHlPick" value="#FFF000" aria-label="강조색 직접 고르기">
+                    <input type="color" id="nsHlPick" value="#FFD400" aria-label="강조색 직접 고르기">
                   </div>
                 </div>
+                <div class="field check-line"><label class="chk"><input type="checkbox" data-bind="naesho.subHl" checked> 하단 자막에도 키워드 색 강조</label></div>
                 <div class="field"><label>자막 모션</label>
                   <div class="seg tiny wrap" id="nsMotion">
                     <button data-v="none">없음</button>
@@ -660,7 +662,7 @@
                   <div class="row-head"><label for="nsSize">글자 크기</label><output data-out="naesho.size" data-unit="%">100%</output></div>
                   <input type="range" id="nsSize" data-bind="naesho.size" min="70" max="140" step="5" value="100">
                 </div>
-                <p class="hint">모션은 <b>컷이 바뀔 때마다</b> 다시 시작합니다. 여행 프리셋은 모션 없음이 기본이에요.</p>
+                <p class="hint">강조어는 상단 훅과 하단 자막 양쪽에 같은 색으로 들어갑니다(하단만 끄려면 위 스위치). 배경 박스는 기본 70% 불투명도라 밝은 야외 화면에서도 글자가 살아납니다. 모션은 <b>컷이 바뀔 때마다</b> 다시 시작합니다. 여행 프리셋은 모션 없음이 기본이에요.</p>
               </div>
             </details>
 

@@ -90,10 +90,10 @@
     // 네쇼프로젝트 — 네이버 클립·쇼핑 커넥트 4구간 조판 + 코랩 TTS 컷 싱크
     naesho: {
       on: false, preset: 'A', stage: 'full', guide: false,
-      font: 'gmarket', bg: 'bar', bgAlpha: 0.75,
+      font: 'gmarket', bg: 'bar', bgAlpha: 0.70,
       hookOn: true, hook1: '겨울 앞유리 성에', hook2: '삼십 초면 끝',
       subOn: true, sub: '이거 하나면 아침 준비가 빨라져요', subPerClip: {},
-      emphasis: '삼십 초', subColor: '#ffffff', hlColor: '#FFF000',
+      emphasis: '삼십 초', subColor: '#ffffff', hlColor: '#FFD400', subHl: true,
       size: 100, motion: 'punch',
       cta: 'clip', ctaText: '', ctaLast2: false,
       ttsVol: 100
@@ -4381,20 +4381,20 @@
      ============================================================ */
   const NS_PRESETS = {
     A: {
-      name: 'A 만능 기본형', font: 'gmarket', bg: 'bar', bgAlpha: 0.75, hl: '#FFF000', motion: 'punch', cta: 'clip',
-      note: 'A · G마켓 산스 Bold · 흰 글씨 + 75% 검정 바 · 형광 노랑 강조. 채널 첫 세팅, 리빙+뷰티 겸용.'
+      name: 'A 만능 기본형', font: 'gmarket', bg: 'bar', bgAlpha: 0.70, hl: '#FFD400', motion: 'punch', cta: 'clip',
+      note: 'A · G마켓 산스 Bold · 흰 글씨 + 70% 검정 바 · 고시인성 노랑 #FFD400 강조. 채널 첫 세팅, 리빙+뷰티 겸용.'
     },
     B: {
-      name: 'B 강력 문제해결형', font: 'score', bg: 'bar', bgAlpha: 0.78, hl: '#FFF000', motion: 'punch', cta: 'clip',
-      note: 'B · 에스코어 드림 7~8 · 검정 바 + 결과 형광 노랑 / 경고 빨강. 주방·욕실·청소 비포/애프터.'
+      name: 'B 강력 문제해결형', font: 'score', bg: 'bar', bgAlpha: 0.70, hl: '#FFD400', motion: 'punch', cta: 'clip',
+      note: 'B · 에스코어 드림 7~8 · 70% 검정 바 + 결과 고시인성 노랑 / 경고 빨강. 주방·욕실·청소 비포/애프터.'
     },
     C: {
       name: 'C 뷰티·감성형', font: 'pretendard', bg: 'outline', bgAlpha: 0, hl: '#FFF380', motion: 'rise', cta: 'dm',
       note: 'C · 프리텐다드 Bold · 배경 없이 외곽선+그림자 · 연노랑·핑크·민트. 괄사·스킨케어·헤어.'
     },
     D: {
-      name: 'D 큐레이션형', font: 'gmarket', bg: 'bar', bgAlpha: 0.80, hl: '#FFF000', motion: 'pop', cta: 'clip',
-      note: 'D · G마켓 산스 Bold · 검정 바 · 숫자·혜택 단어 형광 노랑. 수납·신박템 저장 유도.'
+      name: 'D 큐레이션형', font: 'gmarket', bg: 'bar', bgAlpha: 0.70, hl: '#FFD400', motion: 'pop', cta: 'clip',
+      note: 'D · G마켓 산스 Bold · 70% 검정 바 · 숫자·혜택 단어 고시인성 노랑. 수납·신박템 저장 유도.'
     },
     T1: {
       name: 'T1 여행 감성', font: 'pretendard', bg: 'soft', bgAlpha: 0.45, hl: '#FFF380', motion: 'none', cta: 'none',
@@ -4407,7 +4407,9 @@
   };
   const NS_MOTIONS = [['none', '없음'], ['punch', '펀치'], ['pop', '팝'], ['rise', '라이즈'], ['colorfill', '컬러필']];
   const NS_FONT_LABEL = { gmarket: 'G마켓 산스', score: '에스코어 드림', pretendard: '프리텐다드', nanumneo: '나눔스퀘어 네오' };
-  const NS_HL = ['#FFF000', '#FF3B30', '#FFF380', '#00E5FF', '#FF9500', '#FFFFFF'];
+  // 강조색 — 맨 앞이 기본값. #FFD400은 밝은 실내·야외 배경에서도 살아남는 고시인성 노랑(피드백 반영).
+  const NS_HL = ['#FFD400', '#FFF000', '#FF3B30', '#FFF380', '#00E5FF', '#FF9500', '#FFFFFF'];
+  const NS_SUB_BASE = 0.052;   // 하단 자막 기본 크기(H 대비) — 기존 0.040의 1.3배
   // 고정 성우 4종 — 배속은 2026-12-03 사용자 확정값(beauty 0.92 / living 1.02 / jian 1.02 / haeun 0.95)
   const NS_VOICES = {
     beauty: { label: '뷰티', cat: '뷰티', speed: 0.92, desc: '쇼핑 · 뷰티·스킨케어·메이크업' },
@@ -4451,7 +4453,12 @@
     let fs = base, guard = 0;
     const floor = min || base * 0.42;
     while (fs > floor && nsMeasure(ctx, text, fs, weight) > maxW && guard++ < 90) fs *= 0.965;
-    return Math.max(floor, fs);
+    fs = Math.max(floor, fs);
+    // 최소 크기에서도 폭을 넘으면(20자 이상 긴 줄) 마지막으로 폭에 정확히 맞춘다.
+    // 9:16 화면 좌우 안전영역(W*0.80)을 절대 넘기지 않게 하는 하드 가드.
+    const w = nsMeasure(ctx, text, fs, weight);
+    if (w > maxW && w > 0) fs = Math.max(6, fs * (maxW / w) * 0.995);
+    return fs;
   }
   // 강조어가 걸린 글자 위치를 표시한다(한 문장에 여러 번 나와도 모두)
   function nsMarkMap(text, emps) {
@@ -4570,7 +4577,8 @@
     const padX = fs * 0.40, boxH = fs * 1.52;
     const w = nsMeasure(ctx, text, fs, o.weight || 900);
     if (n.bg === 'bar' || n.bg === 'soft' || n.bg === 'box') {
-      const alpha = n.bgAlpha == null ? (n.bg === 'soft' ? 0.45 : 0.75) : n.bgAlpha;
+      // 배경 박스 기본 불투명도 70% — 밝은 야외 배경(유리 반사)에서도 글자가 살아나게
+      const alpha = n.bgAlpha == null ? (n.bg === 'soft' ? 0.45 : 0.70) : n.bgAlpha;
       const rad = n.bg === 'soft' ? boxH * 0.15 : boxH * 0.10;
       ctx.save();
       ctx.fillStyle = 'rgba(0,0,0,' + Number(alpha).toFixed(2) + ')';
@@ -4615,10 +4623,17 @@
     if (!n.subOn) return;
     const text = nsActiveSub(t).trim();
     if (!text) return;
-    const maxW = W * 0.80;
-    const base = H * 0.040 * (Number(n.size || 100) / 100);
-    const fs = nsFit(ctx, text, base, maxW, 900, base * 0.50);
-    const cx = W / 2, cy = H * 0.715;
+    const boxMaxW = W * 0.86;
+    // 하단 자막 기본 크기 — 피드백 반영으로 기존(H*0.040)의 1.3배. 굵은 폰트(900) 고정.
+    const base = H * NS_SUB_BASE * (Number(n.size || 100) / 100);
+    // 박스 좌우 패딩(0.8×fs)까지 더해도 화면 폭 86%를 넘지 않게 글자 폭을 두 번에 나눠 맞춘다.
+    let fs = nsFit(ctx, text, base, boxMaxW, 900, base * 0.55);
+    fs = nsFit(ctx, text, base, Math.max(W * 0.42, boxMaxW - fs * 0.80), 900, base * 0.55);
+    const cx = W / 2;
+    // 안전영역: 박스 아래끝이 76%(클립 UI·쇼핑태그 자리)를 넘지 않게 위로 올린다.
+    const boxH = fs * 1.52;
+    let cy = Math.min(H * 0.715, H * 0.756 - boxH / 2);
+    cy = Math.max(H * 0.685, cy);
     // 모션은 재생·내보내기 중에만 움직인다. 멈춰 있을 때는 자리 잡힌 모습으로 보여 준다.
     const local = (playing || exp) ? nsSubLocal(t) : 9;
     const m = n.motion || 'none';
@@ -4646,7 +4661,11 @@
       ctx.translate(-cx, -cy);
     }
     ctx.translate(0, dy);
-    nsBoxedLine(ctx, text, cx, cy, fs, { weight: 900, color: n.subColor || '#ffffff', emph: nsEmph() });
+    // 하단 자막에서도 핵심 단어만 강조색(기본 #FFD400)으로 — 끄고 싶으면 '하단 키워드 강조' 스위치
+    nsBoxedLine(ctx, text, cx, cy, fs, {
+      weight: 900, color: n.subColor || '#ffffff',
+      emph: n.subHl === false ? [] : nsEmph()
+    });
     if (m === 'colorfill' && fill > 0.001) {
       // 왼쪽부터 강조색으로 덧칠한다(자막의 핵심어가 차오르는 느낌)
       const w = nsMeasure(ctx, text, fs, 900);
@@ -6047,8 +6066,8 @@
       nsSubInfo: function () {
         const text = nsActiveSub(outTime());
         const W = preview.width, H = preview.height;
-        const base = H * 0.040 * (Number(S.naesho.size || 100) / 100);
-        const fs = nsFit(pctx, text, base, W * 0.80, 900, base * 0.50);
+        const base = H * NS_SUB_BASE * (Number(S.naesho.size || 100) / 100);
+        const fs = nsFit(pctx, text, base, W * 0.80, 900, base * 0.55);
         return { text: text, base: base, fs: fs, w: nsMeasure(pctx, text, fs, 900), W: W, H: H, font: nsFontStack(), size: S.naesho.size };
       },
       nsFit: function (clipId) { nsFitClipToAudio(Number(clipId) || S.clips[0].id); return S.clips.map(function (c) { return [c.a, c.b]; }); },
