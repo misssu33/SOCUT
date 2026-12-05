@@ -13,7 +13,9 @@
 @font-face{font-family:"Gmarket Sans";src:url("./fonts/GmarketSansBold.woff2") format("woff2");font-weight:700 900;font-style:normal;font-display:block}
 @font-face{font-family:"S-Core Dream";src:url("./fonts/SCDream7-ExtraBold.woff") format("woff");font-weight:700;font-style:normal;font-display:block}
 @font-face{font-family:"S-Core Dream";src:url("./fonts/SCDream8-Heavy.woff") format("woff");font-weight:800 900;font-style:normal;font-display:block}
-@font-face{font-family:"Pretendard";src:url("./fonts/Pretendard-Bold.woff2") format("woff2");font-weight:700 900;font-style:normal;font-display:block}
+@font-face{font-family:"Pretendard";src:url("./fonts/Pretendard-Bold.woff2") format("woff2");font-weight:700 800;font-style:normal;font-display:block}
+@font-face{font-family:"Pretendard";src:url("./fonts/Pretendard-Black.woff2") format("woff2");font-weight:900;font-style:normal;font-display:block}
+@font-face{font-family:"Jalnan OTF";src:url("./fonts/JalnanOTF.otf") format("opentype");font-weight:400 900;font-style:normal;font-display:block}
 @font-face{font-family:"NanumSquare Neo";src:url("./fonts/NanumSquareNeoBold.woff2") format("woff2");font-weight:700 900;font-style:normal;font-display:block}
 :root{
   --bg:#0a0c11; --bg2:#0f131b; --card:#151a24; --card2:#1a2130; --line:#242d3d;
@@ -293,6 +295,17 @@ input[type=range]:focus-visible{outline:2px solid #7c8dff;outline-offset:4px;bor
   padding:8px 13px;border-radius:999px;font-size:12.5px;font-weight:800;cursor:pointer;
 }
 .chip.on{background:linear-gradient(180deg,rgba(255,61,110,.22),rgba(255,61,110,.12));border-color:rgba(255,61,110,.55);color:#ffdbe4}
+/* 자막 디자인 프리셋 (폰트·색·애니메이션) */
+.cap-presets{display:grid;gap:8px;margin:10px 0 4px}
+.cap-preset{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;gap:2px 10px;align-items:center;text-align:left;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:#cfd8e8;cursor:pointer}
+.cap-preset .sw{grid-row:1/3;display:flex;align-items:center;justify-content:center;min-width:68px;height:46px;border-radius:10px;font-size:15px;font-weight:900;letter-spacing:-.5px;border:2px solid transparent}
+.cap-preset b{font-size:13px;color:#fff}
+.cap-preset i{font-style:normal;font-size:11.5px;color:var(--muted);line-height:1.35}
+.cap-preset.on{border-color:rgba(255,61,110,.6);background:linear-gradient(180deg,rgba(255,61,110,.16),rgba(255,61,110,.06))}
+.rt-mirror-row .rt-mirror-btns{display:flex;gap:5px;grid-column:2/4;justify-content:flex-end}
+.rt-mirror-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px}
+.rt-mirror-row .mini-btn{padding:5px 8px;font-size:11px;width:auto}
+.mini-btn.on{background:linear-gradient(180deg,rgba(255,61,110,.28),rgba(255,61,110,.14));border-color:rgba(255,61,110,.55);color:#ffdbe4}
 
 /* fine speed */
 .speed-fine{margin-top:14px}
@@ -943,6 +956,157 @@ html.tl-min .tl-wave,html.tl-min .tl-ov{display:none}
           </div>
         </div>
 
+        <!-- ---------- 해외 소스 재가공 (티 지우기 · 컷 연결 · SFX · 오디오 비율) ---------- -->
+        <div class="panel" id="panel-retake">
+          <div class="card">
+            <h2 class="card-title"><span class="dot"></span>해외 소스 재가공 <span class="tag" id="rtStateTag">세팅 없음</span></h2>
+            <p class="hint">해외 쇼핑·여행 영상을 다시 올릴 때 남는 <b>원본 티</b>(워터마크·영문 자막·로고·색감)를 지우는 세팅입니다. 여기서 고른 값은 미리보기와 내보내기 영상에 똑같이 적용됩니다.</p>
+            <div class="btn-row">
+              <button class="btn primary" id="btnRtOneClick">🎯 원클릭 — 해외 티 지우기</button>
+              <button class="btn ghost sm" id="btnRtReset">초기화</button>
+            </div>
+            <p class="hint" id="rtOneClickHint">115% 확대 크롭 + 1.05x 미세 배속 + 원본 음소거 + 웜톤을 한 번에 적용합니다.</p>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title"><span class="dot"></span>① 확대 크롭<span class="tag">워터마크·자막 밀어내기</span></h2>
+            <div class="chips" id="rtZoomChips" role="group" aria-label="확대 크롭 프리셋">
+              <button type="button" class="chip on" data-z="100">원본 100%</button>
+              <button type="button" class="chip" data-z="115">115%</button>
+              <button type="button" class="chip" data-z="120">120%</button>
+              <button type="button" class="chip" data-z="125">125%</button>
+            </div>
+            <div class="row">
+              <div class="row-head"><label for="rtOffY">하단 자막 밀어내기 (위아래)</label><output id="rtOffYOut">0%</output></div>
+              <input type="range" id="rtOffY" data-bind="offY" min="-30" max="30" step="1" value="0" aria-label="위아래 이동">
+            </div>
+            <p class="hint">확대할수록 가장자리가 잘려 원본 워터마크·자막이 화면 밖으로 밀립니다. 9:16 원본이면 115%에서 위아래 약 7%, 125%에서 약 10%가 잘립니다.</p>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title"><span class="dot"></span>② 좌우 반전<span class="tag">로고 있는 컷 제외</span></h2>
+            <div class="switch-row">
+              <div><span class="label">전체 좌우 반전</span><span class="sub">모든 컷을 거울처럼 뒤집습니다</span></div>
+              <input type="checkbox" class="sw" data-bind="flip" aria-label="전체 좌우 반전">
+            </div>
+            <p class="hint">로고·간판이 또렷한 컷만 빼고 반전할 수 있어요. 아래에서 컷마다 <b>반전 / 원본</b>을 고르면 전체 설정보다 우선합니다.</p>
+            <div class="clip-vol-list" id="rtClipMirror" aria-label="컷별 좌우 반전"></div>
+            <div class="btn-row"><button class="btn ghost sm" id="btnRtMirrorReset">컷별 설정 지우기</button></div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title"><span class="dot"></span>③ 배속 · 음소거 · 색감</h2>
+            <div class="switch-row">
+              <div><span class="label">1.05x 미세 배속</span><span class="sub">원본과 5%만 다르게 — 재업로드 판별을 피하는 수준</span></div>
+              <input type="checkbox" class="sw" id="rtSpeed105" aria-label="1.05배속">
+            </div>
+            <div class="switch-row">
+              <div><span class="label">원본 오디오 음소거 (0%)</span><span class="sub">원음은 끄고 내 TTS·효과음만 씁니다</span></div>
+              <input type="checkbox" class="sw" id="rtMute" aria-label="원본 오디오 음소거">
+            </div>
+            <div class="switch-row">
+              <div><span class="label">웜톤 색감 통일</span><span class="sub">컷마다 다른 색감을 따뜻한 톤으로 맞춥니다</span></div>
+              <input type="checkbox" class="sw" id="rtWarm" aria-label="웜톤 색감 통일">
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title"><span class="dot"></span>④ 컷 연결<span class="tag">J-컷 · 하드컷</span></h2>
+            <div class="switch-row">
+              <div><span class="label">J-컷 사운드 브릿지</span><span class="sub">다음 컷 소리를 화면 전환 0.3초 전부터 들려줍니다</span></div>
+              <input type="checkbox" class="sw" id="rtJcut" aria-label="J-컷 사운드 브릿지">
+            </div>
+            <div class="row">
+              <div class="row-head"><label for="rtJcutLead">선행 시간</label><output id="rtJcutLeadOut">0.30초</output></div>
+              <input type="range" id="rtJcutLead" min="0.1" max="0.6" step="0.05" value="0.3" aria-label="J-컷 선행 시간">
+            </div>
+            <div class="switch-row">
+              <div><span class="label">90% 하드컷 + 줌·블러 펀치</span><span class="sub">컷 지점 0.15초에 살짝 확대·블러로 붙임새를 감춥니다</span></div>
+              <input type="checkbox" class="sw" id="rtHardcut" aria-label="하드컷 줌·블러 펀치">
+            </div>
+            <div class="row">
+              <div class="row-head"><label for="rtHardcutDur">펀치 길이</label><output id="rtHardcutDurOut">0.15초</output></div>
+              <input type="range" id="rtHardcutDur" min="0.06" max="0.3" step="0.01" value="0.15" aria-label="하드컷 펀치 길이">
+            </div>
+            <p class="hint">J-컷은 컷이 2개 이상일 때만 동작합니다. 무음 자동 제거와 함께 쓰면 소리 위치가 어긋날 수 있어요.</p>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title"><span class="dot"></span>⑤ 효과음(SFX) 4그룹 <span class="tag" id="rtSfxTag">선택 없음</span></h2>
+            <p class="hint">여러 개를 켜면 같은 지점에 함께 깔립니다(최대 3개). 브라우저에서 바로 합성하므로 외부 파일이 필요 없습니다.</p>
+            <div class="field">
+              <label>1) 화면 전환 브릿지</label>
+              <div class="chips sfx-group" data-sfx-group="1">
+                <button type="button" class="chip" data-sfx="swoosh">Swoosh</button>
+                <button type="button" class="chip" data-sfx="whoosh">Whoosh</button>
+                <button type="button" class="chip" data-sfx="whip">Whip</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>2) 임팩트 · 강조</label>
+              <div class="chips sfx-group" data-sfx-group="2">
+                <button type="button" class="chip" data-sfx="pop">Pop / Bubble</button>
+                <button type="button" class="chip" data-sfx="bubble">Bubble</button>
+                <button type="button" class="chip" data-sfx="click">Click</button>
+                <button type="button" class="chip" data-sfx="snap">Snap</button>
+                <button type="button" class="chip" data-sfx="ding">Ding</button>
+                <button type="button" class="chip" data-sfx="bell">Bell</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>3) 물리 질감</label>
+              <div class="chips sfx-group" data-sfx-group="3">
+                <button type="button" class="chip" data-sfx="squish">Squish / Sponge</button>
+                <button type="button" class="chip" data-sfx="splash">Water splash</button>
+                <button type="button" class="chip" data-sfx="thud">Thud / Drop</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>4) 비포 & 애프터 대조</label>
+              <div class="chips sfx-group" data-sfx-group="4">
+                <button type="button" class="chip" data-sfx="error">Error / Buzzer</button>
+                <button type="button" class="chip" data-sfx="sparkle">Sparkle / Chime</button>
+                <button type="button" class="chip" data-sfx="punch">Punch</button>
+                <button type="button" class="chip" data-sfx="shutter">Shutter</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>넣는 위치</label>
+              <div class="seg tiny" id="rtSfxAt">
+                <button data-v="start" class="on">구간 시작마다</button>
+                <button data-v="sub">자막 등장 시</button>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-head"><label for="rtSfxVol">효과음 크기</label><output data-out="sfx.vol" data-unit="%">70%</output></div>
+              <input type="range" id="rtSfxVol" data-bind="sfx.vol" min="0" max="100" step="1" value="70">
+            </div>
+            <div class="btn-row">
+              <button class="btn ghost sm" id="btnRtSfxPreview">🔊 미리 듣기</button>
+              <button class="btn ghost sm" id="btnRtSfxClear">모두 끄기</button>
+            </div>
+            <p class="hint">효과음은 내보낸 영상 소리에 그대로 섞입니다. 미리보기에서도 같은 소리가 납니다.</p>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title"><span class="dot"></span>⑥ 오디오 황금 비율<span class="tag">더빙 · 효과음 · BGM</span></h2>
+            <div class="btn-row"><button class="btn primary" id="btnRtMix">🎚 황금 비율 적용</button></div>
+            <div class="row">
+              <div class="row-head"><label for="rtMixTts">AI 더빙</label><output id="rtMixTtsOut">100%</output></div>
+              <input type="range" id="rtMixTts" data-bind="naesho.ttsVol" min="0" max="150" step="1" value="100">
+            </div>
+            <div class="row">
+              <div class="row-head"><label for="rtMixSfx">효과음</label><output id="rtMixSfxOut">70%</output></div>
+              <input type="range" id="rtMixSfx" data-bind="sfx.vol" min="0" max="100" step="1" value="70">
+            </div>
+            <div class="row">
+              <div class="row-head"><label for="rtMixBgm">BGM</label><output id="rtMixBgmOut">30%</output></div>
+              <input type="range" id="rtMixBgm" data-bind="bgm.vol" min="0" max="100" step="1" value="30">
+            </div>
+            <p class="hint">강의에서 쓰는 값(효과음 −13dB · BGM −23dB 표기)을 앱의 0~100% 슬라이더 기준으로 옮긴 프리셋입니다 — 더빙 100 · 효과음 35 · BGM 12. 값을 바꾸면 미리보기·내보내기에 바로 반영됩니다.</p>
+          </div>
+        </div>
+
         <!-- ---------- 오디오 ---------- -->
         <div class="panel" id="panel-audio">
           <div class="card" id="clipAudioCard">
@@ -1157,6 +1321,84 @@ html.tl-min .tl-wave,html.tl-min .tl-ov{display:none}
             <p class="hint">직접 조절하면 그 순간부터는 내 값을 씁니다. 제목·댓글 카드·자막에 함께 적용돼요.</p>
           </div>
 
+          <div class="card">
+            <h2 class="card-title"><span class="dot"></span>자막 디자인 프리셋<span class="tag" id="capTag">직접 설정</span></h2>
+            <p class="hint">숏폼에서 잘 먹히는 자막 3종입니다. 폰트·색·핵심어·애니메이션이 한 번에 바뀌고 미리보기·내보내기에 그대로 적용됩니다.</p>
+            <div class="field">
+              <label>폰트</label>
+              <div class="chips" id="capFontChips" role="group" aria-label="자막 폰트">
+                <button type="button" data-font="score">에스코어 드림</button>
+                <button type="button" data-font="jalnan">여기어때 잘난체</button>
+                <button type="button" data-font="pretendard">프리텐다드</button>
+              </div>
+            </div>
+            <div class="cap-presets" id="capPresets">
+              <button type="button" class="cap-preset" data-cap="yellow">
+                <span class="sw" style="background:#111;color:#fff;border-color:#000;box-shadow:0 0 0 1px #333 inset">가나다<span style="color:#FFE600">!</span></span>
+                <b>① 옐로우 &amp; 화이트 강조형</b>
+                <i>흰 글씨 + 노란 핵심어 + 검정 외곽선·그림자</i>
+              </button>
+              <button type="button" class="cap-preset" data-cap="blackbox">
+                <span class="sw" style="background:rgba(0,0,0,.82);color:#fff">가나다<span style="color:#FFE600">!</span></span>
+                <b>② 블랙 박스 반전형</b>
+                <i>검정 82% 둥근 박스 + 흰 글씨 + 노란 핵심어 · 해외 소스에 강함</i>
+              </button>
+              <button type="button" class="cap-preset" data-cap="living">
+                <span class="sw" style="background:rgba(250,248,245,.92);color:#222">가나다<span style="color:#B85D3B">!</span></span>
+                <b>③ 감성 리빙 화이트 박스형</b>
+                <i>#FAF8F5 90% 박스 + #222 글씨 + 테라코타·딥그린 핵심어</i>
+              </button>
+            </div>
+            <div class="field inline"><label>핵심어 색</label><input type="color" id="capHlColor" value="#FFE600"></div>
+            <div class="chips" id="capHlQuick" role="group" aria-label="핵심어 색 빠른 선택">
+              <button type="button" class="chip" data-hl="#FFE600">노랑 #FFE600</button>
+              <button type="button" class="chip" data-hl="#A8FF00">라임 #A8FF00</button>
+              <button type="button" class="chip" data-hl="#B85D3B">테라코타 #B85D3B</button>
+              <button type="button" class="chip" data-hl="#1E5631">딥그린 #1E5631</button>
+            </div>
+            <div class="field"><label>핵심어 (쉼표로 구분)</label><input type="text" id="capHlText" placeholder="예: 30초,완전 간단" maxlength="60"></div>
+            <div class="field">
+              <label>애니메이션 (한 영상에 1가지)</label>
+              <div class="chips" id="capAnimChips" role="group" aria-label="자막 애니메이션">
+                <button type="button" data-anim="none">없음</button>
+                <button type="button" data-anim="pop">팝업 0.12초</button>
+                <button type="button" data-anim="slide">슬라이드 0.12초</button>
+                <button type="button" data-anim="fadezoom">페이드+확대 105%</button>
+              </div>
+            </div>
+            <div class="switch-row">
+              <div><span class="label">훅·핵심컷만 모션</span><span class="sub">끄면 컷마다 자막이 다시 등장합니다(도배 방지)</span></div>
+              <input type="checkbox" class="sw" id="capKeyOnly" checked aria-label="훅·핵심컷만 모션">
+            </div>
+            <div class="switch-row">
+              <div><span class="label">컷 전환 +0.05초 늦게 등장</span><span class="sub">컷 직후 1~2프레임 뒤에 자막이 나타납니다</span></div>
+              <input type="checkbox" class="sw" id="capDelay" checked aria-label="컷 전환 후 0.05초 지연">
+            </div>
+            <p class="hint">레이아웃 규칙 — 한 줄 8~10자, 좌우 여백 10% 이상, 최대 2줄 피라미드 정렬. 넘치면 글자 크기를 줄여 두 줄에 맞춥니다. 더빙 모드는 대본을 자르지 않으려고 최대 3줄·14자까지 허용해요.</p>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title"><span class="dot"></span>자막 모드<span class="tag" id="capModeTag">자유</span></h2>
+            <p class="hint">더빙형은 내레이션 대본과 자막을 <b>토씨 하나 안 틀리고 100% 일치</b>시키고, 무음 ASMR형은 내레이션 없이 조사·어미를 뺀 압축 키워드만 씁니다.</p>
+            <div class="chips" id="capModeChips" role="group" aria-label="자막 모드">
+              <button type="button" data-mode="free">자유</button>
+              <button type="button" data-mode="dub">더빙 · 대본 100% 일치</button>
+              <button type="button" data-mode="asmr">무음 ASMR · 키워드 압축</button>
+            </div>
+            <div id="capDubBox" hidden>
+              <div class="field">
+                <label>내레이션 대본 (코랩 TTS로 읽을 문장 그대로)</label>
+                <textarea id="capScript" rows="3" placeholder="예) 겨울 아침, 앞유리 성에 때문에 늦어지셨죠? 이거 하나면 30초면 끝나요. 지금 확인해 보세요."></textarea>
+              </div>
+              <div class="btn-row"><button class="btn primary sm" id="btnCapSyncScript">대본 그대로 자막에 넣기</button></div>
+              <p class="hint" id="capMatch">대본과 자막이 같아야 합니다. 상단 고정 타이틀만 압축 헤드라인 예외입니다.</p>
+            </div>
+            <div id="capAsmrBox" hidden>
+              <div class="btn-row"><button class="btn primary sm" id="btnCapCompress">자막을 압축 키워드로</button></div>
+              <p class="hint">내레이션 없이 조사·어미를 빼고 핵심어만 남깁니다. 예) “겨울 준비 30초면 끝” → “겨울 준비 30초 끝”</p>
+            </div>
+          </div>
+
           <details class="card" open>
             <summary>
               <span class="sum-title">상단 제목 배지<span class="tag">고정</span></span>
@@ -1251,30 +1493,8 @@ html.tl-min .tl-wave,html.tl-min .tl-ov{display:none}
 
           <div class="card">
             <h2 class="card-title"><span class="dot"></span>효과음 (SFX)</h2>
-            <div class="field">
-              <label>효과음</label>
-              <div class="seg tiny wrap" id="segSfx">
-                <button data-v="none" class="on">없음</button>
-                <button data-v="pop">팝</button>
-                <button data-v="ding">띠링</button>
-                <button data-v="whoosh">스우시</button>
-                <button data-v="shutter">찰칵</button>
-                <button data-v="punch">타격</button>
-              </div>
-            </div>
-            <div class="field">
-              <label>넣는 위치</label>
-              <div class="seg tiny" id="segSfxAt">
-                <button data-v="start" class="on">구간 시작마다</button>
-                <button data-v="sub">자막 등장 시</button>
-              </div>
-            </div>
-            <div class="row">
-              <div class="row-head"><label for="sfxVol">효과음 크기</label><output data-out="sfx.vol" data-unit="%">70%</output></div>
-              <input type="range" id="sfxVol" data-bind="sfx.vol" min="0" max="100" step="1" value="70">
-            </div>
-            <div class="btn-row"><button class="btn ghost sm" id="btnSfxPreview">🔊 미리 듣기</button></div>
-            <p class="hint">효과음은 브라우저에서 바로 합성합니다(외부 파일 없음). 미리보기와 내보낸 영상 소리에 함께 섞입니다.</p>
+            <p class="hint">효과음 4그룹과 오디오 비율은 <b>해외</b> 탭의 <b>⑤ 효과음 · ⑥ 오디오 황금 비율</b>에서 고릅니다.</p>
+            <div class="btn-row"><button class="btn ghost sm" id="btnSfxGo">효과음 설정 열기</button></div>
           </div>
         </div>
 
@@ -1510,6 +1730,10 @@ html.tl-min .tl-wave,html.tl-min .tl-ov{display:none}
     <button class="tab on" data-tab="video" role="tab" aria-selected="true">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4a3 3 0 1 0-3 3h.6l3 3H5a1 1 0 0 0 0 2h2.6l-3 3H4a3 3 0 1 0 3 3c0-.6-.2-1.2-.5-1.7l3-3V18a1 1 0 0 0 2 0v-2.7l3 3c-.3.5-.5 1.1-.5 1.7a3 3 0 1 0 3-3h-.6l-3-3H19a1 1 0 0 0 0-2h-2.6l3-3H20a3 3 0 1 0-3-3c0 .6.2 1.2.5 1.7l-3 3V6a1 1 0 0 0-2 0v2.7l-3-3c.3-.5.5-1.1.5-1.7Z"/></svg>
       <span>편집</span>
+    </button>
+    <button class="tab" data-tab="retake" role="tab" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10h-2a8 8 0 1 1-8-8V7l5-4-5-4v3Z"/></svg>
+      <span>해외</span>
     </button>
     <button class="tab" data-tab="audio" role="tab" aria-selected="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.6A3.4 3.4 0 1 0 14 17V7h5V3H12Z"/></svg>
@@ -3699,24 +3923,26 @@ window.SOCUT_TEMPLATES = {
     gmarket: '"Gmarket Sans","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif',
     score: '"S-Core Dream","Gmarket Sans","Noto Sans KR","Malgun Gothic",sans-serif',
     pretendard: '"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif',
-    nanumneo: '"NanumSquare Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif'
+    nanumneo: '"NanumSquare Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif',
+    jalnan: '"Jalnan OTF","Gmarket Sans","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif'
   };
   // 웹폰트 명세 — 키 = FONTS 키. 파일은 ./fonts/ 에서 @font-face 로 불러온다.
   const WEBFONT = {
     gmarket: { family: 'Gmarket Sans', weights: [700], file: 'fonts/GmarketSansBold.woff2' },
     score: { family: 'S-Core Dream', weights: [700, 800], file: 'fonts/SCDream7-ExtraBold.woff' },
-    pretendard: { family: 'Pretendard', weights: [700], file: 'fonts/Pretendard-Bold.woff2' },
-    nanumneo: { family: 'NanumSquare Neo', weights: [700], file: 'fonts/NanumSquareNeoBold.woff2' }
+    pretendard: { family: 'Pretendard', weights: [700, 900], file: 'fonts/Pretendard-Bold.woff2' },
+    nanumneo: { family: 'NanumSquare Neo', weights: [700], file: 'fonts/NanumSquareNeoBold.woff2' },
+    jalnan: { family: 'Jalnan OTF', weights: [400, 800], file: 'fonts/JalnanOTF.otf' }
   };
   // 화면 글꼴 키 → 실제로 받아야 할 웹폰트 키 (없으면 시스템 폰트만 쓴다)
-  const WEBFONT_OF = { title: 'gmarket', gmarket: 'gmarket', score: 'score', pretendard: 'pretendard', nanumneo: 'nanumneo' };
+  const WEBFONT_OF = { title: 'gmarket', gmarket: 'gmarket', score: 'score', pretendard: 'pretendard', nanumneo: 'nanumneo', jalnan: 'jalnan' };
   const DEMO_DURATION = 15;
   // 한국어 자막 모션 라이브러리 (build.py가 index.html에 인라인한다)
   const KM = (typeof window !== 'undefined' && window.KoreanMotion) || null;
   // MP4 작업 파일에 적을 폰트 이름 (ASS는 CSS 글꼴 스택을 모르므로 대표 패밀리만)
   const JOB_FONT = {
     sans: 'Noto Sans CJK KR', title: 'Gmarket Sans', round: 'Cafe24 Ssurround', serif: 'Nanum Myeongjo',
-    gmarket: 'Gmarket Sans', score: 'S-Core Dream', pretendard: 'Pretendard', nanumneo: 'NanumSquare Neo'
+    gmarket: 'Gmarket Sans', score: 'S-Core Dream', pretendard: 'Pretendard', nanumneo: 'NanumSquare Neo', jalnan: 'Jalnan OTF'
   };
 
   /* ---------------- state ---------------- */
@@ -3750,7 +3976,18 @@ window.SOCUT_TEMPLATES = {
     },
     audio: { vol: 100, fadeIn: 0, fadeOut: 0 },
     bgm: { on: false, vol: 30, name: '' },
-    sfx: { id: 'none', at: 'start', vol: 70 },
+    // 효과음 — ids 에 고른 소리를 담는다(여러 개 동시 재생). id 는 예전 설정과의 호환용
+    sfx: { id: 'none', ids: [], at: 'start', vol: 70 },
+    // 자막 디자인 프리셋 — design: yellow | blackbox | living | none
+    // anim: none | pop | slide | fadezoom · keyOnly: 훅·핵심컷만 모션 · delay05: 컷 직후 0.05초 지연
+    cap: { design: 'none', hlColor: '#FFE600', hl: '', anim: 'pop', keyOnly: true, delay05: true,
+      mode: 'free', script: '' },
+    // 해외 소스 재가공 — 티 지우기(확대·반전·배속·음소거·웜톤) + 컷 연결(J-컷·하드컷 펀치)
+    retake: {
+      zoomPreset: 100,
+      jcut: { on: false, lead: 0.3 },
+      hardcut: { on: false, dur: 0.15, amt: 6, blur: 10 }
+    },
     // 한 클립 안에서 속도를 점진적으로 바꾼다(시간 적분으로 미리보기·내보내기를 맞춘다)
     speedRamp: { mode: 'none', strength: 45, span: 100 },
     // 음정 유지 ON/OFF + 반음 단위 피치 조절
@@ -5577,6 +5814,7 @@ window.SOCUT_TEMPLATES = {
 
   function drawSubtitle(ctx, W, H, t) {
     const o = S.ov.sub;
+    if (capDesignKey() !== 'none') return;   // 디자인 프리셋이 자막을 직접 그린다
     if (!o.on || !KM) return;
     const text = (o.text || '').trim();
     let pid = subPresetId();
@@ -5661,6 +5899,184 @@ window.SOCUT_TEMPLATES = {
   }
 
 
+  /* ---------------- 자막 디자인 프리셋 3종 (폰트·핵심어 색·애니메이션) -------------
+     KM 모션 라이브러리 위에 얹는 자체 렌더러. 디자인 프리셋을 고르면 이 함수가 자막을
+     직접 그려 핵심어 색을 정확히 칠하고, 등장 모션·0.05초 지연 규칙을 그대로 맞춘다. */
+  const CAP_DESIGN = {
+    yellow: {
+      label: '옐로우 & 화이트', bg: null, text: '#FFFFFF', outline: '#000000',
+      shadow: 'rgba(0,0,0,.55)', hl: '#FFE600', outlineEm: 0.10, shadowEm: 0.05, weight: 800
+    },
+    blackbox: {
+      label: '블랙 박스 반전', bg: 'rgba(0,0,0,0.82)', text: '#FFFFFF', outline: null,
+      shadow: 'rgba(0,0,0,.35)', hl: '#FFE600', outlineEm: 0, shadowEm: 0.02, weight: 800
+    },
+    living: {
+      label: '리빙 화이트 박스', bg: 'rgba(250,248,245,0.90)', text: '#222222', outline: null,
+      shadow: 'rgba(0,0,0,.16)', hl: '#B85D3B', outlineEm: 0, shadowEm: 0.02, weight: 900
+    }
+  };
+  function capDesignKey() { return (S.cap && S.cap.design) || 'none'; }
+  function capHlWords() {
+    return String((S.cap && S.cap.hl) || '').split(/[,，\/|]/)
+      .map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+
+  // 한 줄 10자·폭 80%(좌우 10%) 기준으로 낱말을 줄에 나눈다
+  function capWrap(ctx, W, text, maxCharsIn, maxLinesIn) {
+    const maxW = W * 0.80;
+    const maxChars = maxCharsIn || 10;
+    const maxLines = maxLinesIn || 2;
+    const toks = String(text || '').split(/\s+/).filter(Boolean);
+    const rows = [];
+    let cur = '';
+    toks.forEach(function (tk) {
+      const cand = cur ? cur + ' ' + tk : tk;
+      const n = Array.from(cand).length;
+      if (cur && (ctx.measureText(cand).width > maxW || n > maxChars)) {
+        rows.push(cur);
+        cur = tk;
+      } else {
+        cur = cand;
+      }
+    });
+    if (cur) rows.push(cur);
+    if (!rows.length) return null;
+    // 피라미드 정렬 — 두 줄일 때 아래 줄이 더 길면 마지막 낱말을 위에서 내려 균형을 맞춘다
+    if (maxLines <= 2 && rows.length === 2) {
+      const l0 = Array.from(rows[0]).length, l1 = Array.from(rows[1]).length;
+      const ws = rows[0].split(' ');
+      // 아래 줄이 더 길면 마지막 낱말을 내리고, 외톨이 낱말(1~3자)도 위에서 하나 내려 균형을 맞춘다
+      if (ws.length > 1 && (l1 > l0 + 2 || l1 <= 3)) {
+        const moved = ws.pop();
+        rows[0] = ws.join(' ');
+        rows[1] = moved + ' ' + rows[1];
+      }
+    }
+    return rows;
+  }
+
+  // 등장 모션 — 팝업/슬라이드 0.1~0.15초 · 페이드+확대(100→105%) 0.2초 · 퇴장은 페이드만
+  function capMotionState(t, dur) {
+    const anim = (S.cap && S.cap.anim) || 'none';
+    if (anim === 'none') return { a: 1, sc: 1, dx: 0 };
+    const delay = (S.cap && S.cap.delay05 === false) ? 0 : 0.05;
+    let start = 0;
+    if (S.cap && S.cap.keyOnly === false) {
+      const T = timeline();
+      for (let i = 1; i < T.cum.length; i++) if (t >= T.cum[i]) start = Math.max(start, T.cum[i]);
+    }
+    const e = t - (start + delay);
+    if (e < 0) return { a: 0, sc: 1, dx: 0 };
+    if (anim === 'pop') {
+      const p = clamp(e / 0.12, 0, 1);
+      const c1 = 1.70158, c3 = c1 + 1;
+      const back = 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);
+      return { a: clamp(e / 0.06, 0, 1), sc: 0.72 + 0.28 * back, dx: 0 };
+    }
+    if (anim === 'slide') {
+      const p = clamp(e / 0.12, 0, 1);
+      const eo = 1 - Math.pow(1 - p, 3);
+      return { a: clamp(e / 0.06, 0, 1), sc: 1, dx: (1 - eo) * 0.16 };
+    }
+    // fadezoom — 0.2초 페이드 인 + 100%→105%, 끝 0.1초 페이드 아웃
+    const p = clamp(e / 0.2, 0, 1);
+    const eo = 1 - Math.pow(1 - p, 3);
+    let a = p;
+    if (t > dur - 0.1) a *= clamp((dur - t) / 0.1, 0, 1);
+    return { a: a, sc: 1 + 0.05 * eo, dx: 0 };
+  }
+
+  function drawDesignCaption(ctx, W, H, t) {
+    const key = capDesignKey();
+    if (key === 'none' || !CAP_DESIGN[key]) return;
+    const o = S.ov.sub;
+    if (!o || !o.on) return;
+    const text = (o.text || '').trim();
+    if (!text) return;
+    const D = CAP_DESIGN[key];
+    const colText = (o.color && String(o.color).trim()) || D.text;
+    const colHl = (S.cap && S.cap.hlColor) || D.hl;
+    const hls = capHlWords();
+    const dur = Math.max(0.4, totalOut() || DEMO_DURATION);
+
+    // 두 줄 규칙에 맞춰 글자 크기를 줄여 가며 배치.
+    // 더빙 모드는 대본 문장이 길어 최대 3줄·14자까지 허용한다(토씨를 자르지 않고 다 보여 주기 위해).
+    const dubMode = (S.cap && S.cap.mode) === 'dub';
+    const maxLines = dubMode ? 3 : 2;
+    const maxChars = dubMode ? 14 : 10;
+    let size = W * 0.072;
+    let rows = null;
+    for (let k = 0; k < 5; k++) {
+      setFont(ctx, size, D.weight);
+      rows = capWrap(ctx, W, text, maxChars, maxLines);
+      if (rows && rows.length <= maxLines) break;
+      size *= 0.92;
+    }
+    if (!rows) return;
+    if (rows.length > maxLines) rows = rows.slice(0, maxLines);
+    setFont(ctx, size, D.weight);
+
+    const lineH = size * 1.22;
+    const blockH = rows.length * lineH;
+    const centerY = H * (tplNow().subPos == null ? 0.70 : tplNow().subPos);
+    const topY = centerY - blockH / 2;
+    const widths = rows.map(function (r) { return ctx.measureText(r).width; });
+    const maxRowW = Math.max.apply(null, widths);
+    const padX = D.bg ? size * 0.55 : 0;
+    const padY = D.bg ? size * 0.32 : 0;
+    const boxW = Math.min(W * 0.92, maxRowW + padX * 2);
+    const boxH = blockH + padY * 2;
+
+    const M = capMotionState(t, dur);
+    if (M.a <= 0.002) return;
+    ctx.save();
+    ctx.globalAlpha = M.a;
+    ctx.translate(W / 2 + M.dx * W, centerY);
+    ctx.scale(M.sc, M.sc);
+    ctx.translate(-W / 2, -centerY);
+
+    if (D.bg) {
+      ctx.save();
+      ctx.fillStyle = D.bg;
+      rr(ctx, (W - boxW) / 2, centerY - boxH / 2, boxW, boxH, Math.min(boxW, boxH) * 0.14);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const spaceW = ctx.measureText(' ').width;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    rows.forEach(function (row, i) {
+      const words = row.split(' ');
+      const ws = words.map(function (w) { return ctx.measureText(w).width; });
+      let total = ws.reduce(function (a, b) { return a + b; }, 0) + spaceW * Math.max(0, words.length - 1);
+      let x = W / 2 - total / 2;
+      const y = topY + lineH * (i + 0.5);
+      words.forEach(function (w, j) {
+        const isHl = hls.some(function (k) { return w.toLowerCase().indexOf(k.toLowerCase()) >= 0; });
+        ctx.save();
+        if (D.outline && D.outlineEm > 0) {
+          ctx.lineJoin = 'round';
+          ctx.miterLimit = 2;
+          ctx.lineWidth = size * D.outlineEm;
+          ctx.strokeStyle = D.outline;
+          ctx.strokeText(w, x, y);
+        }
+        if (D.shadow && D.shadowEm > 0) {
+          ctx.shadowColor = D.shadow;
+          ctx.shadowBlur = size * D.shadowEm * 2;
+          ctx.shadowOffsetY = size * 0.02;
+        }
+        ctx.fillStyle = isHl ? colHl : colText;
+        ctx.fillText(w, x, y);
+        ctx.restore();
+        x += ws[j] + spaceW;
+      });
+    });
+    ctx.restore();
+  }
+
   function drawSafeZone(ctx, W, H) {
     // 쇼츠·릴스 UI 기준: 좌우 10%·하단 25%를 비우고, 제목은 상단 5% 아래부터
     const sd = (TPL_DOC.defaults && TPL_DOC.defaults.safe) || { side: 0.10, bottom: 0.25 };
@@ -5706,6 +6122,7 @@ window.SOCUT_TEMPLATES = {
     drawTitle(ctx, W, H);
     drawComment(ctx, W, H, co.comment);
     drawSubtitle(ctx, W, H, t);
+    drawDesignCaption(ctx, W, H, t);
   }
 
   function drawScene(ctx, W, H, t, opts) {
@@ -5724,11 +6141,22 @@ window.SOCUT_TEMPLATES = {
       // 배경 블러 채우기는 '화면 채우기' 배치에서만 뜻이 있다(가로 원본을 contain 으로)
       const blurFill = !light && S.blurBg && tp.canvas !== 'white' && full;
       if (blurFill) drawBlurBg(ctx, W, H, src);
+      // 컷별 좌우 반전이 있으면 그 값이 전체 설정보다 우선한다(로고 있는 컷만 빼기)
+      const ac = activeClip();
+      const zoomV = (ac && ac.zoom != null) ? ac.zoom : S.zoom;
+      const flipV = (ac && ac.flip != null) ? ac.flip : S.flip;
+      // 하드컷 펀치 — 컷 지점 0.15초에 살짝 확대 + 블러
+      const punch = hardcutPunchAt(t);
+      const hc = S.retake.hardcut;
+      const zoomDraw = zoomV * (1 + (punch > 0 ? ((hc.amt || 6) / 100) * punch : 0));
       ctx.save();
-      if (FILTER_OK) ctx.filter = colorFilter();
+      if (FILTER_OK) {
+        ctx.filter = colorFilter() + (punch > 0.01 && hc.blur > 0
+          ? ' blur(' + (hc.blur * punch).toFixed(2) + 'px)' : '');
+      }
       // 화면을 꽉 채우지 않는 배치(밴드·정사각·액자)는 영상이 영역 밖으로 넘치지 않게 잘라 낸다
       if (!full) { rr(ctx, R.x, R.y, R.w, R.h, R.radius || 0); ctx.clip(); }
-      drawPlacedRect(ctx, R, src, S.zoom, S.offX, S.offY, S.flip, blurFill ? 'contain' : 'cover');
+      drawPlacedRect(ctx, R, src, zoomDraw, S.offX, S.offY, flipV, blurFill ? 'contain' : 'cover');
       ctx.restore();
       if (R.radius) {
         // 액자: 둥근 모서리 테두리 + 그림자
@@ -5814,6 +6242,7 @@ window.SOCUT_TEMPLATES = {
     }
     updateDuck();
     updateAgc(audioGraph);
+    if (playing && !exp) jcSyncTick();
     if (!playing && !exp && subDemoT0) {
       if ((performance.now() - subDemoT0) / 1000 < SUB_DEMO_LEN) dirty = true;
       else { subDemoT0 = 0; dirty = true; }
@@ -5920,12 +6349,14 @@ window.SOCUT_TEMPLATES = {
     startBgm(t0);
     scheduleSfx(t0, off, g.sfxNodes);
     nsScheduleTts(g, t0, off);
+    if (jcutOn()) { jcRoute(g); jcStartAt(off); }
   }
 
   function stopPreviewAudio() {
     nsStopTts();
     stopBgm();
     stopSfx();
+    jcStopAll();
     if (audioGraph) {
       try {
         audioGraph.master.gain.cancelScheduledValues(audioGraph.ctx.currentTime);
@@ -5941,7 +6372,10 @@ window.SOCUT_TEMPLATES = {
     const at = srcAtOut(clamp(tOut, 0, T.total));
     if (at.i !== playIdx) gotoClip(at.i, at.p);
     else seekClipSrc(playIdx, at.p);
-    if (playing && audioGraph) nsScheduleTts(audioGraph, audioGraph.ctx.currentTime + 0.04, clamp(tOut, 0, T.total));
+    if (playing && audioGraph) {
+      nsScheduleTts(audioGraph, audioGraph.ctx.currentTime + 0.04, clamp(tOut, 0, T.total));
+      if (jcutOn()) jcStartAt(clamp(tOut, 0, T.total));
+    }
     dirty = true;
   }
 
@@ -6213,7 +6647,8 @@ window.SOCUT_TEMPLATES = {
           agcAnalyser: agcAnalyser, agcGain: agcGain, agcEnv: 0, agcBuf: null,
           pitch: null, pitchSP: null, pitchRatio: 1, agc: null, fxTail: null,
           workletReady: false, workletTried: false,
-          bgmSrc: null, sfxNodes: [], duckEnv: 0, duckTarget: 1, duckBuf: null
+          bgmSrc: null, sfxNodes: [], duckEnv: 0, duckTarget: 1, duckBuf: null,
+          audioSrc: {}   // J-컷용 <audio> 미디어 소스 (클립 id 별)
         };
       } catch (e) {
         console.warn('audio graph unavailable:', e);
@@ -6233,6 +6668,7 @@ window.SOCUT_TEMPLATES = {
         g.mediaSrc[c.id] = { node: node, gain: gain };
       } catch (e) { /* 이미 연결됨 */ }
     }
+    if (jcutOn()) jcRoute(g);
     ensureWorklet(g);
     wireVoice(g);
     if (g.ctx.state === 'suspended') g.ctx.resume().catch(function () {});
@@ -6245,11 +6681,20 @@ window.SOCUT_TEMPLATES = {
   function applyClipAudio() {
     const g = audioGraph;
     if (!g || !g.mediaSrc) return;
+    const jc = jcutOn();
     S.clips.forEach(function (c) {
-      const m = g.mediaSrc[c.id];
-      if (!m || !m.gain) return;
       const v = c.mute ? 0 : clamp((c.vol == null ? 100 : c.vol) / 100, 0, 1.5);
-      try { m.gain.gain.setTargetAtTime(v, g.ctx.currentTime, 0.01); } catch (e) { m.gain.gain.value = v; }
+      const m = g.mediaSrc[c.id];
+      if (m && m.gain) {
+        // J-컷이 켜지면 비디오 소리는 끄고 <audio> 가 소리를 맡는다
+        const vv = jc ? 0 : v;
+        try { m.gain.gain.setTargetAtTime(vv, g.ctx.currentTime, 0.01); } catch (e) { m.gain.gain.value = vv; }
+      }
+      const am = g.audioSrc && g.audioSrc[c.id];
+      if (am && am.gain) {
+        const av = jc ? v : 0;
+        try { am.gain.gain.setTargetAtTime(av, g.ctx.currentTime, 0.01); } catch (e) { am.gain.gain.value = av; }
+      }
     });
   }
 
@@ -6495,13 +6940,163 @@ window.SOCUT_TEMPLATES = {
       e2.gain.setValueAtTime(0.55, t);
       e2.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
       s.connect(lp); lp.connect(e2); e2.connect(bus); s.start(t); s.stop(t + 0.11); nodes.push(s);
+    } else if (id === 'swoosh') {
+      const s = ac.createBufferSource(); s.buffer = noiseBuffer(ac, 0.6);
+      const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.8;
+      bp.frequency.setValueAtTime(420, t);
+      bp.frequency.exponentialRampToValueAtTime(5200, t + 0.16);
+      bp.frequency.exponentialRampToValueAtTime(900, t + 0.4);
+      const e = ac.createGain();
+      e.gain.setValueAtTime(0.0001, t);
+      e.gain.linearRampToValueAtTime(0.9, t + 0.05);
+      e.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+      s.connect(bp); bp.connect(e); e.connect(bus); s.start(t); s.stop(t + 0.44); nodes.push(s);
+    } else if (id === 'whip') {
+      const s = ac.createBufferSource(); s.buffer = noiseBuffer(ac, 0.4);
+      const hp = ac.createBiquadFilter(); hp.type = 'highpass';
+      hp.frequency.setValueAtTime(2600, t);
+      hp.frequency.exponentialRampToValueAtTime(700, t + 0.16);
+      const e = ac.createGain();
+      e.gain.setValueAtTime(0.0001, t);
+      e.gain.linearRampToValueAtTime(0.95, t + 0.02);
+      e.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      s.connect(hp); hp.connect(e); e.connect(bus); s.start(t); s.stop(t + 0.22); nodes.push(s);
+      const o = ac.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(1500, t);
+      o.frequency.exponentialRampToValueAtTime(180, t + 0.14);
+      const e2 = ac.createGain();
+      e2.gain.setValueAtTime(0.0001, t);
+      e2.gain.linearRampToValueAtTime(0.22, t + 0.02);
+      e2.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+      o.connect(e2); e2.connect(bus); o.start(t); o.stop(t + 0.16); nodes.push(o);
+    } else if (id === 'bubble') {
+      [0, 0.065, 0.13].forEach(function (d, i) {
+        const o = ac.createOscillator(); o.type = 'sine';
+        const f = 420 * Math.pow(1.42, i);
+        o.frequency.setValueAtTime(f, t + d);
+        o.frequency.exponentialRampToValueAtTime(f * 1.6, t + d + 0.05);
+        const e = ac.createGain();
+        e.gain.setValueAtTime(0.0001, t + d);
+        e.gain.linearRampToValueAtTime(0.5, t + d + 0.008);
+        e.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.09);
+        o.connect(e); e.connect(bus); o.start(t + d); o.stop(t + d + 0.1); nodes.push(o);
+      });
+    } else if (id === 'click') {
+      const s = ac.createBufferSource(); s.buffer = noiseBuffer(ac, 0.04);
+      const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2800;
+      const e = ac.createGain();
+      e.gain.setValueAtTime(0.0001, t);
+      e.gain.linearRampToValueAtTime(0.85, t + 0.002);
+      e.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+      s.connect(hp); hp.connect(e); e.connect(bus); s.start(t); s.stop(t + 0.035); nodes.push(s);
+      const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = 2400;
+      const e2 = ac.createGain();
+      e2.gain.setValueAtTime(0.0001, t);
+      e2.gain.linearRampToValueAtTime(0.3, t + 0.002);
+      e2.gain.exponentialRampToValueAtTime(0.0001, t + 0.018);
+      o.connect(e2); e2.connect(bus); o.start(t); o.stop(t + 0.02); nodes.push(o);
+    } else if (id === 'snap') {
+      [0, 0.055].forEach(function (d) {
+        const s = ac.createBufferSource(); s.buffer = noiseBuffer(ac, 0.05);
+        const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.6;
+        bp.frequency.setValueAtTime(2600, t + d);
+        bp.frequency.exponentialRampToValueAtTime(1500, t + d + 0.03);
+        const e = ac.createGain();
+        e.gain.setValueAtTime(0.0001, t + d);
+        e.gain.linearRampToValueAtTime(0.9, t + d + 0.002);
+        e.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.04);
+        s.connect(bp); bp.connect(e); e.connect(bus); s.start(t + d); s.stop(t + d + 0.05); nodes.push(s);
+      });
+    } else if (id === 'bell') {
+      [[1568, 0.55], [2093, 0.32], [2637, 0.2], [3136, 0.1]].forEach(function (p) {
+        const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = p[0];
+        const e = ac.createGain();
+        e.gain.setValueAtTime(0.0001, t);
+        e.gain.linearRampToValueAtTime(p[1], t + 0.008);
+        e.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+        o.connect(e); e.connect(bus); o.start(t); o.stop(t + 0.98); nodes.push(o);
+      });
+    } else if (id === 'squish') {
+      const s = ac.createBufferSource(); s.buffer = noiseBuffer(ac, 0.4);
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 6;
+      lp.frequency.setValueAtTime(1200, t);
+      lp.frequency.exponentialRampToValueAtTime(320, t + 0.22);
+      const e = ac.createGain();
+      e.gain.setValueAtTime(0.0001, t);
+      e.gain.linearRampToValueAtTime(0.8, t + 0.03);
+      e.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      s.connect(lp); lp.connect(e); e.connect(bus); s.start(t); s.stop(t + 0.32); nodes.push(s);
+      const o = ac.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(210, t);
+      o.frequency.exponentialRampToValueAtTime(90, t + 0.2);
+      const e2 = ac.createGain();
+      e2.gain.setValueAtTime(0.0001, t);
+      e2.gain.linearRampToValueAtTime(0.35, t + 0.02);
+      e2.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+      o.connect(e2); e2.connect(bus); o.start(t); o.stop(t + 0.26); nodes.push(o);
+    } else if (id === 'splash') {
+      const s = ac.createBufferSource(); s.buffer = noiseBuffer(ac, 0.5);
+      const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1400;
+      const e = ac.createGain();
+      e.gain.setValueAtTime(0.0001, t);
+      e.gain.linearRampToValueAtTime(0.85, t + 0.006);
+      e.gain.exponentialRampToValueAtTime(0.14, t + 0.09);
+      e.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+      s.connect(hp); hp.connect(e); e.connect(bus); s.start(t); s.stop(t + 0.36); nodes.push(s);
+      [0.11, 0.17, 0.25].forEach(function (d, i) {
+        const o = ac.createOscillator(); o.type = 'sine';
+        const f = 900 + i * 320;
+        o.frequency.setValueAtTime(f, t + d);
+        o.frequency.exponentialRampToValueAtTime(f * 0.55, t + d + 0.05);
+        const e3 = ac.createGain();
+        e3.gain.setValueAtTime(0.0001, t + d);
+        e3.gain.linearRampToValueAtTime(0.16, t + d + 0.006);
+        e3.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.08);
+        o.connect(e3); e3.connect(bus); o.start(t + d); o.stop(t + d + 0.09); nodes.push(o);
+      });
+    } else if (id === 'thud') {
+      const o = ac.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(96, t);
+      o.frequency.exponentialRampToValueAtTime(36, t + 0.22);
+      const e = ac.createGain();
+      e.gain.setValueAtTime(0.0001, t);
+      e.gain.exponentialRampToValueAtTime(1, t + 0.008);
+      e.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      o.connect(e); e.connect(bus); o.start(t); o.stop(t + 0.32); nodes.push(o);
+      const s = ac.createBufferSource(); s.buffer = noiseBuffer(ac, 0.12);
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600;
+      const e2 = ac.createGain();
+      e2.gain.setValueAtTime(0.4, t);
+      e2.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+      s.connect(lp); lp.connect(e2); e2.connect(bus); s.start(t); s.stop(t + 0.1); nodes.push(s);
+    } else if (id === 'error') {
+      [0, 0.16].forEach(function (d) {
+        const o = ac.createOscillator(); o.type = 'square'; o.frequency.value = 164;
+        const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1200;
+        const e = ac.createGain();
+        e.gain.setValueAtTime(0.0001, t + d);
+        e.gain.linearRampToValueAtTime(0.42, t + d + 0.008);
+        e.gain.setValueAtTime(0.42, t + d + 0.1);
+        e.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.14);
+        o.connect(lp); lp.connect(e); e.connect(bus); o.start(t + d); o.stop(t + d + 0.15); nodes.push(o);
+      });
+    } else if (id === 'sparkle') {
+      [2093, 2637, 3136, 4186, 3136, 4186].forEach(function (f, i) {
+        const d = i * 0.045;
+        const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+        const e = ac.createGain();
+        e.gain.setValueAtTime(0.0001, t + d);
+        e.gain.linearRampToValueAtTime(0.28, t + d + 0.006);
+        e.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.34);
+        o.connect(e); e.connect(bus); o.start(t + d); o.stop(t + d + 0.36); nodes.push(o);
+      });
     }
     return nodes;
   }
 
   // 효과음이 들어갈 지점(출력 시간 기준) — 클립마다 남긴 구간 시작
   function sfxTimes() {
-    if (!S.sfx.id || S.sfx.id === 'none') return [];
+    if (!sfxIds().length) return [];
     if (S.sfx.at === 'sub') return [0.25];
     const T = timeline();
     const out = [];
@@ -6518,8 +7113,11 @@ window.SOCUT_TEMPLATES = {
     for (let i = 0; i < times.length; i++) {
       const d = times[i] - outOffset;
       if (d < -0.02) continue;
-      const made = playSfx(audioGraph.ctx, audioGraph.sfxGain, S.sfx.id, t0 + Math.max(0, d), S.sfx.vol / 100);
-      for (let j = 0; j < made.length; j++) nodes.push(made[j]);
+      const ids = sfxIds();
+      for (let k = 0; k < ids.length; k++) {
+        const made = playSfx(audioGraph.ctx, audioGraph.sfxGain, ids[k], t0 + Math.max(0, d), S.sfx.vol / 100);
+        for (let j = 0; j < made.length; j++) nodes.push(made[j]);
+      }
     }
   }
 
@@ -6545,6 +7143,127 @@ window.SOCUT_TEMPLATES = {
     if (!audioGraph) return;
     audioGraph.sfxNodes.forEach(function (n) { try { n.stop(0); } catch (e) { /* noop */ } });
     audioGraph.sfxNodes = [];
+  }
+
+  /* ---------------- 선택한 효과음(여러 개) ---------------- */
+  function sfxIds() {
+    const a = (S.sfx && Array.isArray(S.sfx.ids)) ? S.sfx.ids : [];
+    const out = a.filter(function (id) { return id && id !== 'none'; });
+    if (!out.length && S.sfx && S.sfx.id && S.sfx.id !== 'none') out.push(S.sfx.id);
+    return out;
+  }
+
+  /* ---------------- 하드컷 줌·블러 펀치 ----------------
+     각 컷 경계 ±dur 안에서 1→0 으로 줄어드는 강도(0~1)를 돌려준다. */
+  function hardcutPunchAt(t) {
+    const hc = S.retake && S.retake.hardcut;
+    if (!hc || !hc.on) return 0;
+    const T = timeline();
+    if (T.cum.length < 3) return 0;   // 컷이 하나면 펀치할 경계가 없다
+    const dur = clamp(hc.dur || 0.15, 0.05, 0.5);
+    let best = 0;
+    for (let i = 1; i < T.cum.length - 1; i++) {
+      const d = Math.abs(t - T.cum[i]);
+      if (d < dur) best = Math.max(best, 1 - d / dur);
+    }
+    return best > 0 ? Math.pow(best, 0.7) : 0;
+  }
+
+  /* ---------------- J-컷 사운드 브릿지 -------------
+     다음 컷의 소리만 lead 초 먼저 들려준다(화면은 그대로). 클립 비디오의 소리는
+     그래프에서 0 으로 두고, 같은 파일을 읽는 <audio> 를 따로 붙여 lead 만큼
+     앞서 재생한다. 미리보기·내보내기가 같은 스케줄을 쓴다. */
+  const JC = { els: Object.create(null), timers: [] };
+  function jcutOn() {
+    if (!S.retake || !S.retake.jcut || !S.retake.jcut.on) return false;
+    const T = timeline();
+    return T.cum.length > 2;   // 컷이 2개 이상일 때만
+  }
+  function jcutLead() {
+    return clamp((S.retake && S.retake.jcut && S.retake.jcut.lead) || 0.3, 0.05, 0.8);
+  }
+  function jcEl(c) {
+    if (!c || c.kind !== 'video' || !c.url) return null;
+    let a = JC.els[c.id];
+    if (!a) {
+      a = document.createElement('audio');
+      a.src = c.url;
+      a.preload = 'auto';
+      a.setAttribute('playsinline', '');
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      JC.els[c.id] = a;
+    }
+    return a;
+  }
+  function jcRoute(g) {
+    if (!g || !g.audioSrc) return;
+    S.clips.forEach(function (c) {
+      if (!isVideoClip(c)) return;
+      const a = jcEl(c);
+      if (!a || g.audioSrc[c.id]) return;
+      try {
+        const node = g.ctx.createMediaElementSource(a);
+        const gain = g.ctx.createGain();
+        gain.gain.value = 0;
+        node.connect(gain);
+        gain.connect(g.src);
+        g.audioSrc[c.id] = { node: node, gain: gain, el: a };
+      } catch (e) { /* 이미 연결됨 */ }
+    });
+  }
+  function jcStopAll() {
+    JC.timers.forEach(function (tm) { clearTimeout(tm); });
+    JC.timers = [];
+    Object.keys(JC.els).forEach(function (k) {
+      try { JC.els[k].pause(); } catch (e) { /* noop */ }
+    });
+  }
+  // outT 위치부터 J-컷 스케줄을 다시 건다(재생 시작·이동 공통)
+  function jcStartAt(outT) {
+    jcStopAll();
+    if (!jcutOn() || !audioGraph) return;
+    const T = timeline();
+    const lead = jcutLead();
+    T.items.forEach(function (it, i) {
+      if (!isVideoClip(it.c)) return;
+      const p0 = it.segs.length ? it.segs[0][0] : it.c.a;
+      const wStart = T.cum[i] - (i === 0 ? 0 : lead);   // 이 컷 소리가 들리기 시작하는 출력 시간
+      const wEnd = T.cum[i] + it.dur;
+      if (wEnd <= outT + 0.04 || wStart < 0) return;
+      const a = jcEl(it.c);
+      if (!a) return;
+      const seek = Math.max(0, outT - wStart);
+      const delayMs = Math.max(0, (wStart - outT) * 1000);
+      const go = function () {
+        if (!playing && !exp) return;
+        try {
+          a.currentTime = p0 + seek;
+          a.playbackRate = clamp((it.c && it.c.rateOverride) || S.speed, 0.0625, 16);
+          const pr = a.play();
+          if (pr && pr.catch) pr.catch(function () { /* noop */ });
+        } catch (e) { /* noop */ }
+      };
+      if (delayMs < 12) go();
+      else JC.timers.push(setTimeout(go, delayMs));
+      JC.timers.push(setTimeout(function () {
+        try { a.pause(); } catch (e) { /* noop */ }
+      }, Math.max(0, (wEnd - outT) * 1000) + 30));
+    });
+  }
+  // 재생 중 비디오와 오디오가 어긋나면(무음 건너뛰기·속도 변화) 오디오를 다시 맞춘다
+  function jcSyncTick() {
+    if (!jcutOn() || !audioGraph) return;
+    const c = activeClip();
+    if (!isVideoClip(c) || !c.el) return;
+    const m = audioGraph.audioSrc && audioGraph.audioSrc[c.id];
+    if (!m || !m.el) return;
+    const a = m.el;
+    if (a.paused) return;
+    const target = (c.el.currentTime || 0) + jcutLead();
+    if (Math.abs(a.currentTime - target) > 0.25) {
+      try { a.currentTime = clamp(target, 0, Math.max(0.01, c.dur)); } catch (e) { /* noop */ }
+    }
   }
 
   // 페이드: 출력 시간(초) 기준으로 마스터 게인을 예약한다
@@ -6916,7 +7635,7 @@ window.SOCUT_TEMPLATES = {
     let graph = null;
     let hasAudio = false;
     let note = '';
-    const wantsAudio = S.clips.some(function (c) { return c.kind === 'video'; }) || S.bgm.on || (S.sfx.id && S.sfx.id !== 'none')
+    const wantsAudio = S.clips.some(function (c) { return c.kind === 'video'; }) || S.bgm.on || sfxIds().length > 0
       || Object.keys(naeshoTTS).some(function (k) { return !!naeshoTTS[k].buffer; });
     if (wantsAudio) {
       try {
@@ -7017,6 +7736,7 @@ window.SOCUT_TEMPLATES = {
       startBgm(t0);
       scheduleSfx(t0, 0, graph.sfxNodes);
       nsScheduleTts(graph, t0, 0);
+      if (jcutOn()) { jcRoute(graph); jcStartAt(0); }
     }
 
     playing = true;
@@ -7088,6 +7808,7 @@ window.SOCUT_TEMPLATES = {
     nsStopTts();
     stopBgm();
     stopSfx();
+    jcStopAll();
     try {
       E.recorder.stop();
     } catch (e) {
@@ -7776,8 +8497,9 @@ window.SOCUT_TEMPLATES = {
   /* ---------------- ui sync ---------------- */
   function updateOutputs() {
     $$('input[type=range][data-bind]').forEach(function (el) {
-      const out = document.querySelector('output[data-out="' + el.dataset.bind + '"]');
-      if (out) out.textContent = el.value + (out.dataset.unit || '');
+      $$('output[data-out="' + el.dataset.bind + '"]').forEach(function (out) {
+        out.textContent = el.value + (out.dataset.unit || '');
+      });
     });
   }
 
@@ -7789,8 +8511,12 @@ window.SOCUT_TEMPLATES = {
     $$('#segFont button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === S.font); });
     $$('#segFadeIn button').forEach(function (b) { b.classList.toggle('on', Math.abs(Number(b.dataset.v) - S.audio.fadeIn) < 1e-6); });
     $$('#segFadeOut button').forEach(function (b) { b.classList.toggle('on', Math.abs(Number(b.dataset.v) - S.audio.fadeOut) < 1e-6); });
-    $$('#segSfx button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === S.sfx.id); });
-    $$('#segSfxAt button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === S.sfx.at); });
+    $$('#rtSfxAt button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === S.sfx.at); });
+    $$('.sfx-group [data-sfx]').forEach(function (b) {
+      b.classList.toggle('on', sfxIds().indexOf(b.dataset.sfx) >= 0);
+    });
+    syncRetakeToggles();
+    syncCapUI();
     const oLs = $('#outLs');
     if (oLs) oLs.textContent = S.lsAuto ? '테마 따름' : (S.ls > 0 ? '+' : '') + Math.round(S.ls) + 'px';
     const oLh = $('#outLh');
@@ -7830,6 +8556,412 @@ window.SOCUT_TEMPLATES = {
     updateOutputs();
     updateTrimUI();
     syncSegs();
+  }
+
+  /* ---------------- 해외 재가공 · 자막 디자인 UI ---------------- */
+  function syncRetakeToggles() {
+    const z = Math.round(S.zoom);
+    $$('#rtZoomChips [data-z]').forEach(function (b) { b.classList.toggle('on', Number(b.dataset.z) === z); });
+    const s = $('#rtSpeed105'); if (s) s.checked = Math.abs(S.speed - 1.05) < 1e-6;
+    const m = $('#rtMute'); if (m) m.checked = Number(S.audio.vol) === 0;
+    const w = $('#rtWarm'); if (w) w.checked = S.preset === '웜톤';
+    const j = $('#rtJcut'); if (j) j.checked = !!S.retake.jcut.on;
+    const jl = $('#rtJcutLead'); if (jl) jl.value = String(S.retake.jcut.lead);
+    const jlo = $('#rtJcutLeadOut'); if (jlo) jlo.textContent = Number(S.retake.jcut.lead).toFixed(2) + '초';
+    const h = $('#rtHardcut'); if (h) h.checked = !!S.retake.hardcut.on;
+    const hd = $('#rtHardcutDur'); if (hd) hd.value = String(S.retake.hardcut.dur);
+    const hdo = $('#rtHardcutDurOut'); if (hdo) hdo.textContent = Number(S.retake.hardcut.dur).toFixed(2) + '초';
+    const oy = $('#rtOffYOut'); if (oy) oy.textContent = Math.round(S.offY) + '%';
+    const ids = sfxIds();
+    const sfxTag = $('#rtSfxTag'); if (sfxTag) sfxTag.textContent = ids.length ? ids.length + '개 선택' : '선택 없음';
+    const mt = $('#rtMixTtsOut'); if (mt) mt.textContent = Number(S.naesho.ttsVol || 100) + '%';
+    const ms = $('#rtMixSfxOut'); if (ms) ms.textContent = Number(S.sfx.vol) + '%';
+    const mb = $('#rtMixBgmOut'); if (mb) mb.textContent = Number(S.bgm.vol) + '%';
+    const tag = $('#rtStateTag');
+    if (tag) {
+      const on = [];
+      if (z >= 115) on.push('확대 ' + z + '%');
+      if (Math.abs(S.speed - 1.05) < 1e-6) on.push('1.05x');
+      if (Number(S.audio.vol) === 0) on.push('원음 0%');
+      if (S.preset === '웜톤') on.push('웜톤');
+      if (S.flip) on.push('전체 반전');
+      tag.textContent = on.length ? on.join(' · ') : '세팅 없음';
+    }
+  }
+
+  function renderRetakeUI() {
+    const box = $('#rtClipMirror');
+    if (!box) return;
+    if (!S.clips.length) { box.innerHTML = '<p class="hint">클립이 없습니다.</p>'; return; }
+    let h = '';
+    S.clips.forEach(function (c, i) {
+      const mode = c.flip == null ? 'auto' : (c.flip ? 'on' : 'off');
+      const mk = function (v, label) {
+        return '<button type="button" class="mini-btn' + (mode === v ? ' on' : '') + '" data-mirror="' + v + '" data-ci="' + i + '">' + label + '</button>';
+      };
+      h += '<div class="vol-row rt-mirror-row' + (i === S.selClip ? ' on' : '') + '">'
+        + '<span class="nm">' + (i + 1) + '. ' + escHtml(shortName(c.name)) + '</span>'
+        + '<span class="rt-mirror-btns">' + mk('auto', '전체 따름') + mk('on', '반전') + mk('off', '원본') + '</span>'
+        + '</div>';
+    });
+    box.innerHTML = h;
+  }
+
+  function setRetakeZoom(z) {
+    S.zoom = clamp(Number(z) || 100, 100, 250);
+    S.retake.zoomPreset = S.zoom;
+    syncUI();
+    dirty = true;
+  }
+
+  function setWarm(on) {
+    const p = on ? PRESETS['웜톤'] : PRESETS['기본'];
+    S.filter = Object.assign({}, p);
+    S.preset = on ? '웜톤' : '기본';
+    syncUI();
+    dirty = true;
+  }
+
+  function applyRetakeAll(z) {
+    setRetakeZoom(z == null ? 115 : z);
+    setSpeed(1.05);
+    S.audio.vol = 0;
+    setWarm(true);
+    if (S.cap && S.cap.design === 'none') { S.cap.design = 'blackbox'; S.ov.sub.on = true; S.ov.sub.color = '#FFFFFF'; }
+    syncUI();
+    applyAudioLevels();
+    dirty = true;
+    toast('해외 티 지우기 세팅 적용 · ' + Math.round(S.zoom) + '% · 1.05x · 원음 0% · 웜톤');
+  }
+
+  function resetRetake() {
+    S.zoom = 100; S.offX = 0; S.offY = 0; S.flip = false;
+    S.retake.zoomPreset = 100;
+    setSpeed(1);
+    S.audio.vol = 100;
+    setWarm(false);
+    S.retake.jcut.on = false;
+    S.retake.hardcut.on = false;
+    S.clips.forEach(function (c) { c.flip = null; c.zoom = null; });
+    jcStopAll();
+    applyClipAudio();
+    syncUI();
+    renderRetakeUI();
+    dirty = true;
+    toast('해외 재가공 세팅을 초기화했어요');
+  }
+
+  function toggleSfx(id) {
+    if (!Array.isArray(S.sfx.ids)) S.sfx.ids = [];
+    const i = S.sfx.ids.indexOf(id);
+    if (i >= 0) S.sfx.ids.splice(i, 1);
+    else {
+      if (S.sfx.ids.length >= 3) { toast('효과음은 3개까지 함께 넣을 수 있어요'); return; }
+      S.sfx.ids.push(id);
+    }
+    S.sfx.id = S.sfx.ids[0] || 'none';
+    syncSegs();
+    const g = ensureAudioGraph();
+    if (g && i < 0) playSfx(g.ctx, g.sfxGain, id, g.ctx.currentTime + 0.02, S.sfx.vol / 100);
+  }
+
+  function applyGoldenMix() {
+    S.naesho.ttsVol = 100;
+    S.sfx.vol = 35;
+    S.bgm.vol = 12;
+    syncUI();
+    applyAudioLevels();
+    syncRetakeToggles();
+    toast('오디오 황금 비율 · 더빙 100 · 효과음 35 · BGM 12');
+  }
+
+  /* 자막 디자인 프리셋 */
+  function applyCapDesign(key) {
+    if (!S.cap) S.cap = {};
+    if (key === 'none' || !CAP_DESIGN[key]) {
+      S.cap.design = 'none';
+      syncCapUI();
+      dirty = true;
+      toast('자막 디자인 프리셋을 껐어요');
+      return;
+    }
+    const D = CAP_DESIGN[key];
+    S.cap.design = key;
+    S.ov.sub.on = true;
+    S.ov.sub.color = D.text;
+    S.cap.hlColor = D.hl;
+    if (!S.cap.anim) S.cap.anim = 'pop';
+    if (!S.cap.hl && S.ov.sub.text) {
+      // 자막 문장에서 숫자·짧은 수식어를 핵심어 후보로 자동 채움(사용자가 고칠 수 있다)
+      const words = String(S.ov.sub.text).split(/\s+/).filter(function (w) { return /\d/.test(w); });
+      if (words.length) S.cap.hl = words.slice(0, 2).join(',');
+    }
+    syncUI();
+    syncCapUI();
+    dirty = true;
+    toast('자막 프리셋 · ' + D.label);
+  }
+
+  /* 자막 모드 — 더빙(대본 100% 일치) / 무음 ASMR(키워드 압축) */
+  function capNorm(s) {
+    return String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+  }
+  function capScriptMatch() {
+    const a = capNorm((S.ov.sub && S.ov.sub.text) || '');
+    const b = capNorm((S.cap && S.cap.script) || '');
+    return { same: !!b && a === b, sub: a, script: b, subLen: a.length, scriptLen: b.length };
+  }
+  // 조사·어미를 떼고 핵심어만 남긴다(무음 ASMR 모드)
+  function capCompress(text) {
+    const filler = /^(그리고|근데|진짜|완전|너무|정말|아주|되게|약간|그냥|일단|이제|여러분|저는|제가|이거|그거|여기|저기)$/;
+    const keep = /^(하나|둘|셋|넷|다섯|여섯|일곱|여덟|아홉|열|이거|그거|저거|성에|때문|정도|위해|대해)$/;
+    // 긴 어미를 먼저 떼야 '끝나요 → 끝' 처럼 핵심어가 남는다
+    const ends = [
+      /(나요|는데|지만|니까|면서|려고|거든요|더라고요|ㅂ니다|습니다|입니다|합니다|이에요|예요|해요|어요|아요|세요|네요|군요|지요|죠|요)$/,
+      /(에서|에게|으로|부터|까지|처럼|라고|이라고|이라는|라는|보다)$/,
+      /(은|는|이|가|을|를|와|과|도|만|에|로|고|서|지|게|면|러|한|된|될|할)$/
+    ];
+    const out = [];
+    String(text || '').split(/[\n\r]+/).forEach(function (line) {
+      line.split(/[.!?~…]/).forEach(function (sent) {
+        sent.split(' ').map(function (w) {
+          return w.replace(/^[\[\](){}'"“”‘’.,·]+|[\[\](){}'"“”‘’.,·]+$/g, '').trim();
+        }).filter(Boolean).forEach(function (w) {
+          if (filler.test(w)) return;
+          let s = w;
+          if (!keep.test(s)) {
+            for (let i = 0; i < ends.length; i++) {
+              const m = s.match(ends[i]);
+              if (!m) continue;
+              const n = s.slice(0, s.length - m[0].length);
+              const nl = Array.from(n).length;
+              const ml = Array.from(m[0]).length;
+              // 한 글자만 남는 경우는 긴 어미(2자 이상)를 떼었을 때만 허용
+              if (nl >= 2 || (nl >= 1 && ml >= 2)) { s = n; break; }
+            }
+          }
+          if (s) out.push(s);
+        });
+      });
+    });
+    return out.join(' ');
+  }
+
+  function syncCapModeUI() {
+    const m = (S.cap && S.cap.mode) || 'free';
+    $$('#capModeChips [data-mode]').forEach(function (b) { b.classList.toggle('on', b.dataset.mode === m); });
+    const tag = $('#capModeTag');
+    if (tag) tag.textContent = m === 'dub' ? '더빙 · 대본 일치' : (m === 'asmr' ? '무음 ASMR' : '자유');
+    const dub = $('#capDubBox'); if (dub) dub.hidden = m !== 'dub';
+    const asmr = $('#capAsmrBox'); if (asmr) asmr.hidden = m !== 'asmr';
+    const sc = $('#capScript');
+    if (sc && document.activeElement !== sc) sc.value = (S.cap && S.cap.script) || '';
+    const mt = $('#capMatch');
+    if (mt && m === 'dub') {
+      const r = capScriptMatch();
+      mt.textContent = !r.script ? '대본을 붙여넣고 [대본 그대로 자막에 넣기]를 누르면 자막과 100% 같아집니다.'
+        : (r.same ? '✓ 자막과 대본이 100% 일치합니다 (' + r.subLen + '자)'
+          : '✗ 불일치 — 자막 ' + r.subLen + '자 / 대본 ' + r.scriptLen + '자. [대본 그대로 자막에 넣기]로 맞춰 주세요.');
+      mt.style.color = r.same ? '#7fe3a8' : '#ffb020';
+    }
+  }
+
+  function setCapMode(m) {
+    if (!S.cap) S.cap = {};
+    S.cap.mode = (m === 'dub' || m === 'asmr') ? m : 'free';
+    if (S.cap.mode === 'dub') {
+      if (!S.cap.script) S.cap.script = (S.ov.sub && S.ov.sub.text) || '';
+    }
+    if (S.cap.mode === 'asmr' && S.cap.design === 'none') {
+      // ASMR은 자막이 주인공 — 박스형이 읽기 좋다(사용자가 바꿀 수 있음)
+      S.cap.design = 'blackbox';
+      S.ov.sub.on = true;
+    }
+    syncUI();
+    syncCapModeUI();
+    dirty = true;
+    toast(S.cap.mode === 'dub' ? '더빙 모드 — 자막은 내레이션 대본과 100% 같게' :
+      (S.cap.mode === 'asmr' ? '무음 ASMR 모드 — 내레이션 없이 키워드 자막' : '자유 모드'));
+  }
+
+  function syncCapUI() {
+    const key = capDesignKey();
+    syncCapModeUI();
+    $$('#capPresets [data-cap]').forEach(function (b) { b.classList.toggle('on', b.dataset.cap === key); });
+    $$('#capFontChips [data-font]').forEach(function (b) { b.classList.toggle('on', b.dataset.font === S.font); });
+    $$('#capAnimChips [data-anim]').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.anim === ((S.cap && S.cap.anim) || 'none'));
+    });
+    $$('#capHlQuick [data-hl]').forEach(function (b) {
+      b.classList.toggle('on', S.cap && String(b.dataset.hl).toLowerCase() === String(S.cap.hlColor || '').toLowerCase());
+    });
+    const c = $('#capHlColor'); if (c && S.cap) c.value = S.cap.hlColor || '#FFE600';
+    const t = $('#capHlText'); if (t && document.activeElement !== t) t.value = (S.cap && S.cap.hl) || '';
+    const k = $('#capKeyOnly'); if (k) k.checked = !(S.cap && S.cap.keyOnly === false);
+    const d = $('#capDelay'); if (d) d.checked = !(S.cap && S.cap.delay05 === false);
+    const tag = $('#capTag');
+    if (tag) tag.textContent = key === 'none' ? '직접 설정' : CAP_DESIGN[key].label;
+  }
+
+  function bindRetake() {
+    const zoomChips = $('#rtZoomChips');
+    if (zoomChips) zoomChips.addEventListener('click', function (e) {
+      const b = e.target.closest('[data-z]');
+      if (b) setRetakeZoom(Number(b.dataset.z));
+    });
+    const one = $('#btnRtOneClick'); if (one) one.addEventListener('click', function () { applyRetakeAll(115); });
+    const reset = $('#btnRtReset'); if (reset) reset.addEventListener('click', resetRetake);
+    const mirrorBox = $('#rtClipMirror');
+    if (mirrorBox) mirrorBox.addEventListener('click', function (e) {
+      const b = e.target.closest('[data-mirror]');
+      if (!b) return;
+      const c = clipAt(Number(b.dataset.ci));
+      if (!c) return;
+      const v = b.dataset.mirror;
+      c.flip = v === 'auto' ? null : (v === 'on');
+      renderRetakeUI();
+      dirty = true;
+    });
+    const mReset = $('#btnRtMirrorReset');
+    if (mReset) mReset.addEventListener('click', function () {
+      S.clips.forEach(function (c) { c.flip = null; });
+      renderRetakeUI();
+      dirty = true;
+      toast('컷별 반전을 지우고 전체 설정을 따릅니다');
+    });
+    const sp = $('#rtSpeed105');
+    if (sp) sp.addEventListener('change', function () { setSpeed(sp.checked ? 1.05 : 1); });
+    const mu = $('#rtMute');
+    if (mu) mu.addEventListener('change', function () {
+      S.audio.vol = mu.checked ? 0 : 100;
+      applyAudioLevels();
+      syncUI();
+    });
+    const wm = $('#rtWarm'); if (wm) wm.addEventListener('change', function () { setWarm(wm.checked); });
+    const jcOn = $('#rtJcut');
+    if (jcOn) jcOn.addEventListener('change', function () {
+      S.retake.jcut.on = jcOn.checked;
+      const g = ensureAudioGraph();
+      if (g) { jcRoute(g); applyClipAudio(); }
+      if (playing && g) jcStartAt(outTime()); else jcStopAll();
+      syncRetakeToggles();
+      dirty = true;
+      toast(jcOn.checked ? 'J-컷 사운드 브릿지 켬 · 선행 ' + jcutLead().toFixed(2) + '초' : 'J-컷 꺼짐');
+    });
+    const jcLead = $('#rtJcutLead');
+    if (jcLead) jcLead.addEventListener('input', function () {
+      S.retake.jcut.lead = Number(jcLead.value);
+      syncRetakeToggles();
+      if (playing && jcutOn()) jcStartAt(outTime());
+      dirty = true;
+    });
+    const hc = $('#rtHardcut');
+    if (hc) hc.addEventListener('change', function () { S.retake.hardcut.on = hc.checked; dirty = true; });
+    const hcDur = $('#rtHardcutDur');
+    if (hcDur) hcDur.addEventListener('input', function () {
+      S.retake.hardcut.dur = Number(hcDur.value);
+      syncRetakeToggles();
+      dirty = true;
+    });
+    $$('#panel-retake [data-sfx]').forEach(function (b) {
+      b.addEventListener('click', function () { toggleSfx(b.dataset.sfx); });
+    });
+    const sAt = $('#rtSfxAt');
+    if (sAt) sAt.addEventListener('click', function (e) {
+      const b = e.target.closest('[data-v]');
+      if (b) { S.sfx.at = b.dataset.v; syncSegs(); }
+    });
+    const sPrev = $('#btnRtSfxPreview');
+    if (sPrev) sPrev.addEventListener('click', function () {
+      const ids = sfxIds();
+      if (!ids.length) { toast('먼저 효과음을 골라 주세요'); return; }
+      const g = ensureAudioGraph();
+      if (!g) { toast('이 브라우저는 효과음을 지원하지 않아요'); return; }
+      ids.forEach(function (id, i) {
+        playSfx(g.ctx, g.sfxGain, id, g.ctx.currentTime + 0.03 + i * 0.12, S.sfx.vol / 100);
+      });
+    });
+    const sClear = $('#btnRtSfxClear');
+    if (sClear) sClear.addEventListener('click', function () {
+      S.sfx.ids = []; S.sfx.id = 'none'; syncSegs(); toast('효과음을 모두 껐어요');
+    });
+    const mix = $('#btnRtMix'); if (mix) mix.addEventListener('click', applyGoldenMix);
+
+    // 자막 디자인 프리셋
+    const cp = $('#capPresets');
+    if (cp) cp.addEventListener('click', function (e) {
+      const b = e.target.closest('[data-cap]');
+      if (!b) return;
+      applyCapDesign(capDesignKey() === b.dataset.cap ? 'none' : b.dataset.cap);
+    });
+    const cf = $('#capFontChips');
+    if (cf) cf.addEventListener('click', function (e) {
+      const b = e.target.closest('[data-font]');
+      if (!b) return;
+      S.font = b.dataset.font;
+      wfLoad(wfNeeded());
+      syncSegs();
+      syncCapUI();
+      dirty = true;
+    });
+    const ca = $('#capAnimChips');
+    if (ca) ca.addEventListener('click', function (e) {
+      const b = e.target.closest('[data-anim]');
+      if (!b) return;
+      S.cap.anim = b.dataset.anim;
+      subDemoT0 = performance.now();   // 고른 모션을 한 번 보여 준다
+      syncCapUI();
+      dirty = true;
+    });
+    const ch = $('#capHlColor');
+    if (ch) ch.addEventListener('input', function () { S.cap.hlColor = ch.value; syncCapUI(); dirty = true; });
+    const hq = $('#capHlQuick');
+    if (hq) hq.addEventListener('click', function (e) {
+      const b = e.target.closest('[data-hl]');
+      if (!b) return;
+      S.cap.hlColor = b.dataset.hl;
+      syncCapUI();
+      dirty = true;
+    });
+    const ht = $('#capHlText');
+    if (ht) ht.addEventListener('input', function () { S.cap.hl = ht.value; dirty = true; });
+    const ck = $('#capKeyOnly');
+    if (ck) ck.addEventListener('change', function () { S.cap.keyOnly = ck.checked; dirty = true; });
+    const cd = $('#capDelay');
+    if (cd) cd.addEventListener('change', function () { S.cap.delay05 = cd.checked; dirty = true; });
+
+    // 자막 모드 (더빙 / 무음 ASMR)
+    const cm = $('#capModeChips');
+    if (cm) cm.addEventListener('click', function (e) {
+      const b = e.target.closest('[data-mode]');
+      if (b) setCapMode(b.dataset.mode);
+    });
+    const scr = $('#capScript');
+    if (scr) scr.addEventListener('input', function () {
+      S.cap.script = scr.value;
+      syncCapModeUI();
+    });
+    const syncBtn = $('#btnCapSyncScript');
+    if (syncBtn) syncBtn.addEventListener('click', function () {
+      const t = (S.cap.script || '').trim();
+      if (!t) { toast('내레이션 대본을 먼저 붙여넣어 주세요'); return; }
+      S.ov.sub.on = true;
+      S.ov.sub.text = t;                 // 토씨 하나 바꾸지 않고 그대로 넣는다
+      syncUI();
+      syncCapModeUI();
+      dirty = true;
+      toast('대본 그대로 자막에 넣었어요 · 100% 일치');
+    });
+    const comp = $('#btnCapCompress');
+    if (comp) comp.addEventListener('click', function () {
+      const src = (S.ov.sub && S.ov.sub.text) || '';
+      const out = capCompress(src);
+      if (!out) { toast('압축할 자막이 없어요'); return; }
+      S.ov.sub.text = out;
+      syncUI();
+      dirty = true;
+      toast('압축 키워드 자막 · ' + out.split(' ').length + '개 낱말');
+    });
   }
 
   function applyAspect() {
@@ -7972,6 +9104,7 @@ window.SOCUT_TEMPLATES = {
     });
     list.innerHTML = h;
     renderClipVolUI();
+    renderRetakeUI();
   }
 
   function renderClipVolUI() {
@@ -9268,13 +10401,8 @@ window.SOCUT_TEMPLATES = {
     });
     const sfxVol = $('#sfxVol');
     if (sfxVol) sfxVol.addEventListener('input', function () { S.sfx.vol = Number(sfxVol.value); applyAudioLevels(); });
-    const btnSfx = $('#btnSfxPreview');
-    if (btnSfx) btnSfx.addEventListener('click', function () {
-      if (!S.sfx.id || S.sfx.id === 'none') { toast('먼저 효과음을 골라 주세요'); return; }
-      const g = ensureAudioGraph();
-      if (!g) { toast('이 브라우저는 효과음을 지원하지 않아요'); return; }
-      playSfx(g.ctx, g.sfxGain, S.sfx.id, g.ctx.currentTime + 0.02, S.sfx.vol / 100);
-    });
+    const sfxGo = $('#btnSfxGo');
+    if (sfxGo) sfxGo.addEventListener('click', function () { openTab('retake'); });
 
     // speed / aspect / quality / subtitle style
     $$('#segSpeed button').forEach(function (b) {
@@ -9575,6 +10703,7 @@ window.SOCUT_TEMPLATES = {
     readScale();
     applyAspect();
     buildBindings();
+    bindRetake();
     layInit();
     S.clips = [makeDemoClip()];
     playIdx = 0;
@@ -9582,6 +10711,8 @@ window.SOCUT_TEMPLATES = {
     demoAbs = 0;
     setActive(0, { force: true });
     syncUI();
+    syncCapUI();
+    syncRetakeToggles();
     renderCutUI();
     renderTplUI();
     nsInit();
@@ -9603,6 +10734,36 @@ window.SOCUT_TEMPLATES = {
     // 테스트·디버깅용 읽기 전용 상태 창
     window.__shortsEditor = {
       state: function () { return JSON.parse(JSON.stringify(S)); },
+      set: function (p, v) { setPath(p, v); syncUI(); dirty = true; return getPath(p); },
+      cap: function () {
+        const cvs = document.createElement('canvas'); cvs.width = 1080; cvs.height = 1920;
+        const cx = cvs.getContext('2d');
+        let size = 1080 * 0.072, rows = null;
+        const text = (S.ov.sub && S.ov.sub.text || '').trim();
+        const dub = (S.cap && S.cap.mode) === 'dub';
+        for (let k = 0; k < 5; k++) {
+          setFont(cx, size, (CAP_DESIGN[capDesignKey()] || { weight: 800 }).weight);
+          rows = capWrap(cx, 1080, text, dub ? 14 : 10, dub ? 3 : 2);
+          if (rows && rows.length <= (dub ? 3 : 2)) break;
+          size *= 0.92;
+        }
+        const mm = capScriptMatch();
+        return { design: capDesignKey(), mode: S.cap.mode || 'free', script: S.cap.script || '',
+          match: { same: mm.same, subLen: mm.subLen, scriptLen: mm.scriptLen },
+          anim: S.cap.anim || 'none', keyOnly: S.cap.keyOnly !== false,
+          delay05: S.cap.delay05 !== false, hl: capHlWords(), hlColor: S.cap.hlColor, rows: rows,
+          size: Math.round(size * 10) / 10, maxRowW: rows ? Math.round(Math.max.apply(null, rows.map(function (r) { return cx.measureText(r).width; }))) : 0,
+          font: fontFamily(), motion: capMotionState(outTime(), totalOut()) };
+      },
+      retake: function () {
+        return { zoom: S.zoom, offY: S.offY, flip: S.flip,
+          clipFlip: S.clips.map(function (c) { return c.flip == null ? 'auto' : c.flip; }),
+          speed: S.speed, vol: S.audio.vol, preset: S.preset, filter: S.filter,
+          jcut: { on: !!(S.retake.jcut && S.retake.jcut.on), lead: jcutLead(), active: jcutOn() },
+          hardcut: { on: !!(S.retake.hardcut && S.retake.hardcut.on), dur: S.retake.hardcut.dur, punch: hardcutPunchAt(outTime()) },
+          sfx: sfxIds() };
+      },
+      sfxIds: function () { return sfxIds(); },
       segments: function () { return segments().map(function (s) { return [s[0], s[1]]; }); },
       totalOut: function () { return totalOut(); },
       cutStats: function () { return cutStats(); },
