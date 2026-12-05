@@ -1349,6 +1349,12 @@ html.tl-min .tl-wave,html.tl-min .tl-ov{display:none}
                 <i>#FAF8F5 90% 박스 + #222 글씨 + 테라코타·딥그린 핵심어</i>
               </button>
             </div>
+            <div class="field inline"><label>자막 위치</label>
+              <div class="chips" id="capPosChips" role="group" aria-label="자막 위치">
+                <button type="button" class="chip on" data-pos="0.70">하단 70%</button>
+                <button type="button" class="chip" data-pos="0.32">상단 1/3</button>
+              </div>
+            </div>
             <div class="field inline"><label>핵심어 색</label><input type="color" id="capHlColor" value="#FFE600"></div>
             <div class="chips" id="capHlQuick" role="group" aria-label="핵심어 색 빠른 선택">
               <button type="button" class="chip" data-hl="#FFE600">노랑 #FFE600</button>
@@ -8801,6 +8807,9 @@ window.SOCUT_TEMPLATES = {
     const d = $('#capDelay'); if (d) d.checked = !(S.cap && S.cap.delay05 === false);
     const tag = $('#capTag');
     if (tag) tag.textContent = key === 'none' ? '직접 설정' : CAP_DESIGN[key].label;
+    $$('#capPosChips [data-pos]').forEach(function (b) {
+      b.classList.toggle('on', Math.abs(Number(b.dataset.pos) - Number((tplNow() || {}).subPos)) < 0.01);
+    });
   }
 
   function bindRetake() {
@@ -8888,6 +8897,16 @@ window.SOCUT_TEMPLATES = {
     const mix = $('#btnRtMix'); if (mix) mix.addEventListener('click', applyGoldenMix);
 
     // 자막 디자인 프리셋
+    const cpos = $('#capPosChips');
+    if (cpos) cpos.addEventListener('click', function (e) {
+      const b = e.target.closest('[data-pos]');
+      if (!b) return;
+      S.tpl.subPos = Number(b.dataset.pos);
+      S.tpl.id = 'custom';
+      syncCapUI();
+      dirty = true;
+      toast(Number(b.dataset.pos) < 0.5 ? '자막 위치 · 상단 1/3' : '자막 위치 · 하단 70%');
+    });
     const cp = $('#capPresets');
     if (cp) cp.addEventListener('click', function (e) {
       const b = e.target.closest('[data-cap]');
